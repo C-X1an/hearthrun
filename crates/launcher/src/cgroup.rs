@@ -100,6 +100,16 @@ pub struct ResourceCounters {
     pub cpu_stat: BTreeMap<String, u64>,
 }
 
+/// Test-only cgroup-wide lifetime observations, not guest-only CPU or RSS.
+#[cfg(feature = "execution-telemetry-verification")]
+pub struct ExecutionCounters {
+    pub name: String,
+    pub device: u64,
+    pub inode: u64,
+    pub cpu_usage_usec: u64,
+    pub memory_peak_bytes: u64,
+}
+
 impl JobsRoot {
     /// Resolve an absolute *trusted configuration* path without following any
     /// symlink component. Mount transitions during this initial walk are needed
@@ -402,6 +412,26 @@ impl JobGroup {
         self.configured = false;
         self.fresh = false;
         Ok(true)
+    }
+
+    /// Test-only read through the exact retained leaf; no reset/write authority.
+    #[cfg(feature = "execution-telemetry-verification")]
+    pub fn execution_counters(&self) -> io::Result<ExecutionCounters> {
+        self.validate_leaf()?;
+        let cpu = parse_counters(&read_control(&self.fd, "cpu.stat")?)?;
+        let usage = cpu
+            .get("usage_usec")
+            .copied()
+            .ok_or_else(|| invalid("missing cpu usage counter"))?;
+        let peak = read_decimal(&self.fd, "memory.peak")?;
+        self.validate_leaf()?;
+        Ok(ExecutionCounters {
+            name: self.name.clone(),
+            device: self.identity.device,
+            inode: self.identity.inode,
+            cpu_usage_usec: usage,
+            memory_peak_bytes: peak,
+        })
     }
 
     pub fn counters(&self) -> io::Result<ResourceCounters> {

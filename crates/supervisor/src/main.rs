@@ -118,6 +118,8 @@ mod linux {
         let trace = hearthrun_supervisor::cancel_timing::Trace::start()?;
         install_signals()?;
         let state = cfg.state.clone();
+        #[cfg(feature = "execution-telemetry-verification")]
+        let execution_trace = hearthrun_supervisor::execution_observer::Trace::start()?;
         let mut scheduler = Scheduler::open(cfg)?;
         let mut socket = Server::bind(&state, rustix::process::geteuid().as_raw())?;
         let (work, requests) = mpsc::sync_channel::<Work>(MAX_CONNECTIONS);
@@ -207,6 +209,8 @@ mod linux {
         socket.close()?;
         #[cfg(feature = "cancellation-timing-verification")]
         trace.finish(failure.is_none())?;
+        #[cfg(feature = "execution-telemetry-verification")]
+        execution_trace.finish(failure.is_none())?;
         if let Some(error) = failure {
             return Err(error);
         }

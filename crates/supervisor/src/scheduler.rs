@@ -494,6 +494,8 @@ impl Scheduler {
         };
         #[cfg(all(test, feature = "native-verification"))]
         self.checkpoint("created-before-spawn", id, Some(&job.native))?;
+        #[cfg(feature = "execution-telemetry-verification")]
+        job.native.identify_execution(id);
         let started = job.native.spawn(LaunchInputs {
             binary: &self.cfg.launcher,
             executable: &profile.image,
@@ -800,6 +802,8 @@ impl Scheduler {
         };
         // Keep the owned output descriptor and active slot over a transient
         // removal refusal. The kernel must remove the exact leaf first.
+        #[cfg(feature = "execution-telemetry-verification")]
+        job.native.observe_execution_quiescence();
         if !job.native.try_remove_empty_group()? {
             return Ok(false);
         }

@@ -3,6 +3,8 @@
 
 #[cfg(feature = "cancellation-timing-verification")]
 pub mod cancel_timing;
+#[cfg(feature = "execution-telemetry-verification")]
+pub mod execution_observer;
 
 pub mod artifacts;
 pub mod lifecycle;

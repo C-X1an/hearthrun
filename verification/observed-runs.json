@@ -5354,6 +5354,526 @@
       "status": "PASS"
     },
     {
+      "category": "terminal-file-sync-red",
+      "duration_seconds": 0.026496701000723988,
+      "end_utc": "2026-11-29T11:57:10.917920+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "journal_fault": {
+        "expected_assertion_failed": true,
+        "scope": "unchanged Store source, new test"
+      },
+      "raw_hashes": {
+        "stderr": "457055db42d4b5357ee69c527e7c8a6b0608b589b0cc07c4f4eeddc0a9b6d5f5",
+        "stdout": "f4a72aa2f7ffaf85d88af43ac2bd80db4634bba1a9bf6ccb352bc26b1487c8e9"
+      },
+      "run_id": "20261129T115710-806b7195a4af",
+      "source_sha256_after": "d454c2820a4a38c1c5f8391bdbcb44949b38b7c3176805d2fd3830fcffad60d7",
+      "source_sha256_before": "d454c2820a4a38c1c5f8391bdbcb44949b38b7c3176805d2fd3830fcffad60d7",
+      "start_utc": "2026-11-29T11:57:10.891415+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "terminal-file-sync-green",
+      "duration_seconds": 0.018373825994785875,
+      "end_utc": "2026-11-29T11:57:24.828426+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "journal_fault": {
+        "prior_bundle_verified": true,
+        "restart_refused": true,
+        "scope": "test-adapter EIO before terminal temporary-file sync",
+        "scratch_created": false,
+        "store_receipt": false,
+        "subject_bundle_complete": true,
+        "terminal_named_state": "EXPORTING",
+        "uncertain_temporary_preserved": true
+      },
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "1fbd9001dde659cb533c7d97c59ffeb17efeb3e2846f20e7424b5aaa8ad35e3f"
+      },
+      "run_id": "20261129T115724-aa9ca504214d",
+      "source_sha256_after": "5f22dffdb17da54066cbe5794e73c18633da5b79be137c0e7e15c2908133cca8",
+      "source_sha256_before": "5f22dffdb17da54066cbe5794e73c18633da5b79be137c0e7e15c2908133cca8",
+      "start_utc": "2026-11-29T11:57:24.810054+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "terminal-file-sync-existing-journal-regression",
+      "duration_seconds": 0.025566008989699185,
+      "end_utc": "2026-11-29T11:57:24.868566+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "87582928a920da0eecefffac9c26ddf3905aa843cadcbc508c55fdab1fed9d87"
+      },
+      "run_id": "20261129T115724-28895df2bf23",
+      "source_sha256_after": "5f22dffdb17da54066cbe5794e73c18633da5b79be137c0e7e15c2908133cca8",
+      "source_sha256_before": "5f22dffdb17da54066cbe5794e73c18633da5b79be137c0e7e15c2908133cca8",
+      "start_utc": "2026-11-29T11:57:24.842991+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "terminal-write-rename-red-partial",
+      "duration_seconds": 0.03741136903408915,
+      "end_utc": "2026-11-29T12:34:49.514568+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "2050e5317be36ed027606600964758e0fb57006f831fae4a77885e5fc3f36b00",
+        "stdout": "e0b95e7a9b166b03145d5dcf8a1367cd60ba03523f8ae1b0ed8c87b87470dac6"
+      },
+      "run_id": "20261129T123449-a2782ddd2c1d",
+      "source_sha256_after": "541fb052c57fa91fdb97ccc661e63f976e26eda087abf7e47b8d1b1f364df4f1",
+      "source_sha256_before": "541fb052c57fa91fdb97ccc661e63f976e26eda087abf7e47b8d1b1f364df4f1",
+      "start_utc": "2026-11-29T12:34:49.477145+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "terminal-write-rename-red-replacement",
+      "duration_seconds": 0.02847365103662014,
+      "end_utc": "2026-11-29T12:34:49.565920+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "b8d2b6aa3071ceb8422e3f3e1f56a56af38a2976c4216e4b91e1f11afde512e6",
+        "stdout": "86a5c098540d58a7c485940786057878c0e7f6ce38074f6a416e5ed9b6648b14"
+      },
+      "run_id": "20261129T123449-6610ebf76385",
+      "source_sha256_after": "541fb052c57fa91fdb97ccc661e63f976e26eda087abf7e47b8d1b1f364df4f1",
+      "source_sha256_before": "541fb052c57fa91fdb97ccc661e63f976e26eda087abf7e47b8d1b1f364df4f1",
+      "start_utc": "2026-11-29T12:34:49.537420+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "terminal-write-rename-green-partial",
+      "duration_seconds": 0.01578370900824666,
+      "end_utc": "2026-11-29T12:35:10.961903+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "63f29fe8109b1b4fc37d6327fb00c7377a448702fb70965322534e8d023dec67"
+      },
+      "run_id": "20261129T123510-0206199716f9",
+      "source_sha256_after": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+      "source_sha256_before": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+      "start_utc": "2026-11-29T12:35:10.946031+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "terminal-write-rename-green-replacement",
+      "duration_seconds": 0.022814452007878572,
+      "end_utc": "2026-11-29T12:35:11.003484+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "30d40f1e6ba0502a42bb3e61073c521fda75caf0316e7468ccdd79af6b440ff6"
+      },
+      "run_id": "20261129T123510-e11cfe5c079f",
+      "source_sha256_after": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+      "source_sha256_before": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+      "start_utc": "2026-11-29T12:35:10.980672+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "terminal-write-rename-existing-journal-regression",
+      "duration_seconds": 0.016971434000879526,
+      "end_utc": "2026-11-29T12:35:11.037925+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "2cb9eddf65701ffa7ff683821212e1ae5165f2ccc376c5d7516b4f6110b08f58"
+      },
+      "run_id": "20261129T123511-d3cdf8c22cbf",
+      "source_sha256_after": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+      "source_sha256_before": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+      "start_utc": "2026-11-29T12:35:11.020934+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "terminal-write-rename-existing-file-sync",
+      "duration_seconds": 0.019563767011277378,
+      "end_utc": "2026-11-29T12:35:11.072326+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "c552def3f9085a0a04ef8ed7471ac3037ab910d70fdfea544401b286d3ba5be7"
+      },
+      "run_id": "20261129T123511-9d8131f9dac5",
+      "source_sha256_after": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+      "source_sha256_before": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+      "start_utc": "2026-11-29T12:35:11.052773+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "publisher-startup-sync-red-reopen",
+      "duration_seconds": 0.015437215974088758,
+      "end_utc": "2026-11-29T13:07:34.327944+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "70b6c0d5f03ffb6e5b421f094fd37874cc6302e177093880622c8f10f08fc862",
+        "stdout": "caa879f811504404dbeb6e9f239abd0b8f9c545ff00eb5cfcce4fe399fbd8e42"
+      },
+      "run_id": "20261129T130734-372c284ce9d3",
+      "source_sha256_after": "e3deb34797d4198b14c2896338c82bc9cda2ceed509bc9867c8d362b81ef83c5",
+      "source_sha256_before": "e3deb34797d4198b14c2896338c82bc9cda2ceed509bc9867c8d362b81ef83c5",
+      "start_utc": "2026-11-29T13:07:34.312477+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "publisher-startup-sync-red-results",
+      "duration_seconds": 0.01627458998700604,
+      "end_utc": "2026-11-29T13:07:34.369468+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "f4f6b8fe690cdbc0119834075470d69a393551433bb5e27a7f14f6b2c8b59e01",
+        "stdout": "bbb50757feca95d4c47684b38d568c55d80c0d54f2358b16ab69d8f7b8bf84af"
+      },
+      "run_id": "20261129T130734-0bb2bc11b62e",
+      "source_sha256_after": "e3deb34797d4198b14c2896338c82bc9cda2ceed509bc9867c8d362b81ef83c5",
+      "source_sha256_before": "e3deb34797d4198b14c2896338c82bc9cda2ceed509bc9867c8d362b81ef83c5",
+      "start_utc": "2026-11-29T13:07:34.353176+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "publisher-startup-sync-red-parent",
+      "duration_seconds": 0.012135002005379647,
+      "end_utc": "2026-11-29T13:07:34.403488+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "fa8d6e4bea9440d0018a8525b80d1cbc988ba13b0e382b4463c9cab7c2324ae7",
+        "stdout": "123ced23ebc6c20e98bf28fe083530d7cc7b3201d782aac35d1c8e1473f79357"
+      },
+      "run_id": "20261129T130734-7d23d8250dcb",
+      "source_sha256_after": "e3deb34797d4198b14c2896338c82bc9cda2ceed509bc9867c8d362b81ef83c5",
+      "source_sha256_before": "e3deb34797d4198b14c2896338c82bc9cda2ceed509bc9867c8d362b81ef83c5",
+      "start_utc": "2026-11-29T13:07:34.391346+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "publisher-startup-sync-green-reopen",
+      "duration_seconds": 0.014001306961290538,
+      "end_utc": "2026-11-29T13:07:50.025937+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "ebaf31c9753ec48e149b5dfb30f0c5b0455ba7d1530776d00df46a45295c6b6f"
+      },
+      "run_id": "20261129T130749-bb0faea1d68b",
+      "source_sha256_after": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+      "source_sha256_before": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+      "start_utc": "2026-11-29T13:07:50.011907+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "publisher-startup-sync-green-results",
+      "duration_seconds": 0.012230091029778123,
+      "end_utc": "2026-11-29T13:07:50.058220+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "4942f0b98300532852c74c5597af6ed250907c03faeb082ca46b79e9510504a2"
+      },
+      "run_id": "20261129T130750-29a1f3a46070",
+      "source_sha256_after": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+      "source_sha256_before": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+      "start_utc": "2026-11-29T13:07:50.045985+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "publisher-startup-sync-green-parent",
+      "duration_seconds": 0.011827101989183575,
+      "end_utc": "2026-11-29T13:07:50.087288+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "2abcca02c6b60394f63d4efa1accaa8936830753457e6afa6614c6761d42e65d"
+      },
+      "run_id": "20261129T130750-e57d7364be6d",
+      "source_sha256_after": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+      "source_sha256_before": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+      "start_utc": "2026-11-29T13:07:50.075497+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "publisher-startup-sync-existing-matrix",
+      "duration_seconds": 0.04735194495879114,
+      "end_utc": "2026-11-29T13:07:50.153634+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "35695768d896915e994dca2aaec6f1b2d123eb668f2f58cb94dd6d897c16cb9a"
+      },
+      "run_id": "20261129T130750-f2a59194980f",
+      "source_sha256_after": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+      "source_sha256_before": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+      "start_utc": "2026-11-29T13:07:50.106276+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "publisher-startup-sync-existing-restart",
+      "duration_seconds": 0.3970763430115767,
+      "end_utc": "2026-11-29T13:07:50.573912+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "b150c7d12a00fa63a40ceca367ceb74456644557d0d7575793b23bfbba6502d7"
+      },
+      "run_id": "20261129T130750-ef4fc19b7918",
+      "source_sha256_after": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+      "source_sha256_before": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+      "start_utc": "2026-11-29T13:07:50.176834+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "retry-catalog-sync-red-catalog",
+      "duration_seconds": 0.008712336013559252,
+      "end_utc": "2026-11-29T15:22:53.469515+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "42cf0b5dfa59f8cfa1e06b54c8de3658c38eb374e3bac894354c0660484e9e97",
+        "stdout": "3078d7c872a4e05a20d242a22c5ed5fde93b56b73211e05fd144dd2590761107"
+      },
+      "run_id": "20261129T152253-578c867014c4",
+      "source_sha256_after": "8fd514b8a14850bd75ebbf745a7aee5a92813ab3fe0a1e715aa5bb3adb11efa2",
+      "source_sha256_before": "8fd514b8a14850bd75ebbf745a7aee5a92813ab3fe0a1e715aa5bb3adb11efa2",
+      "start_utc": "2026-11-29T15:22:53.460794+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "retry-catalog-sync-green-catalog",
+      "duration_seconds": 0.006380097009241581,
+      "end_utc": "2026-11-29T15:23:00.315241+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "25f90ba185fb497ae27a887e2ddf4a6b6cb4f3c3481ae48269e937d5f2fb0e83"
+      },
+      "run_id": "20261129T152300-c5d96ed7cdec",
+      "source_sha256_after": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+      "source_sha256_before": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+      "start_utc": "2026-11-29T15:23:00.308857+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "retry-catalog-sync-existing-journal-regression",
+      "duration_seconds": 0.00796966499183327,
+      "end_utc": "2026-11-29T15:23:00.330559+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "4be216e16afd0ec8a6dc874e344328601b4e48c9c30d202077938fe16d4233ed"
+      },
+      "run_id": "20261129T152300-479a476884a2",
+      "source_sha256_after": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+      "source_sha256_before": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+      "start_utc": "2026-11-29T15:23:00.322583+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "retry-catalog-sync-existing-file-sync",
+      "duration_seconds": 0.007472603989299387,
+      "end_utc": "2026-11-29T15:23:00.345192+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "953be5e4d250cf9bc5d9bc35b72b38d9771be1b82c984b050bdecf733f234cff"
+      },
+      "run_id": "20261129T152300-6decfa16520e",
+      "source_sha256_after": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+      "source_sha256_before": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+      "start_utc": "2026-11-29T15:23:00.337715+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "retry-catalog-sync-existing-partial",
+      "duration_seconds": 0.008481551019940525,
+      "end_utc": "2026-11-29T15:23:00.360804+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "56f658fbd4defffefe0d36702718e640f7418f624d40a349734d23072939c2ff"
+      },
+      "run_id": "20261129T152300-4618eaa721de",
+      "source_sha256_after": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+      "source_sha256_before": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+      "start_utc": "2026-11-29T15:23:00.352318+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "retry-catalog-sync-existing-replacement",
+      "duration_seconds": 0.00698068697238341,
+      "end_utc": "2026-11-29T15:23:00.374892+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "08c2ec79439e2df7d000980ddc9ff549d30f9f2f45e3e8cb9cd3b21411f70788"
+      },
+      "run_id": "20261129T152300-bf387f94bc7f",
+      "source_sha256_after": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+      "source_sha256_before": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+      "start_utc": "2026-11-29T15:23:00.367908+00:00",
+      "status": "PASS"
+    },
+    {
       "cases": [
         {
           "case": "preflight",

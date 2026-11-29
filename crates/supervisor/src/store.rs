@@ -1345,7 +1345,24 @@ fn atomic_write_with_directory_sync(
     )?;
     owned_regular(&fd, uid, 0)?;
     let mut file = File::from(fd);
+    #[cfg(all(test, feature = "native-verification"))]
+    operation(
+        journal_faults::before_temporary_file_write(&mut file, bytes),
+        "cannot write metadata temporary",
+    )?;
     operation(file.write_all(bytes), "cannot write metadata temporary")?;
+    #[cfg(all(test, feature = "native-verification"))]
+    if final_name == CATALOG_NAME {
+        operation(
+            journal_faults::before_catalog_temporary_file_sync(),
+            "cannot sync metadata temporary",
+        )?;
+    }
+    #[cfg(all(test, feature = "native-verification"))]
+    operation(
+        journal_faults::before_temporary_file_sync(),
+        "cannot sync metadata temporary",
+    )?;
     operation(file.sync_all(), "cannot sync metadata temporary")?;
     owned_regular(&file, uid, limit)?;
     // No destructor removes failed writes. Preserve any partial temporary or
@@ -1358,6 +1375,11 @@ fn atomic_write_with_directory_sync(
         if Identity::of(&current) != identity {
             return Err(corrupt("record inode changed before replacement"));
         }
+        #[cfg(all(test, feature = "native-verification"))]
+        operation(
+            journal_faults::before_existing_record_rename(),
+            "cannot atomically replace metadata",
+        )?;
         operation(
             fs::renameat(directory, temporary.as_str(), directory, final_name),
             "cannot atomically replace metadata",

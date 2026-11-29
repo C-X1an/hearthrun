@@ -60,9 +60,8 @@ def fixture(work):
 
 class AdditiveAnalyzer(unittest.TestCase):
     def setUp(self):
-        self.scratch=Path(__file__).resolve().parents[1]/"test-tmp"
-        self.scratch.mkdir(exist_ok=True)
-        self.context=tempfile.TemporaryDirectory(prefix="pure-",dir=self.scratch)
+        self.scratch=Path(tempfile.gettempdir())
+        self.context=tempfile.TemporaryDirectory(prefix="pure-")
         self.work=Path(self.context.name)
         self.assertTrue(self.work.resolve().is_relative_to(self.scratch.resolve()))
         self.addCleanup(self.context.cleanup)

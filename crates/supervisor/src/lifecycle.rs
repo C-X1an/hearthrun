@@ -80,6 +80,10 @@ pub struct Native {
     launcher_result: Option<ExitStatus>,
     #[cfg(all(test, feature = "native-verification"))]
     cleanup_pause: CleanupPause,
+    #[cfg(feature = "execution-telemetry-verification")]
+    execution_job: String,
+    #[cfg(feature = "execution-telemetry-verification")]
+    execution_final_observed: bool,
     pub stdout: StreamOutput,
     pub stderr: StreamOutput,
 }
@@ -107,9 +111,27 @@ impl Native {
             launcher_result: None,
             #[cfg(all(test, feature = "native-verification"))]
             cleanup_pause: CleanupPause::None,
+            #[cfg(feature = "execution-telemetry-verification")]
+            execution_job: String::new(),
+            #[cfg(feature = "execution-telemetry-verification")]
+            execution_final_observed: false,
             stdout: StreamOutput::default(),
             stderr: StreamOutput::default(),
         })
+    }
+
+    #[cfg(feature = "execution-telemetry-verification")]
+    pub(crate) fn identify_execution(&mut self, job: &str) {
+        self.execution_job = job.to_owned();
+    }
+
+    /// Caller has independently established quiescence; observe before removal.
+    #[cfg(feature = "execution-telemetry-verification")]
+    pub(crate) fn observe_execution_quiescence(&mut self) {
+        if !self.execution_final_observed {
+            crate::execution_observer::resources("quiescent", &self.execution_job, &self.group);
+            self.execution_final_observed = true;
+        }
     }
 
     /// A partially started child/group remains owned by self on any error.
@@ -252,6 +274,8 @@ impl Native {
                     if !(status.code().is_some() || status.signal().is_some()) {
                         return Err(invalid("unrecognized guest wait status"));
                     }
+                    #[cfg(feature = "execution-telemetry-verification")]
+                    crate::execution_observer::guest_exit(&self.execution_job, packet.value);
                     self.result = Some(status);
                 }
                 wire::FAULT => return Err(invalid("trusted launcher refused setup or exec")),
@@ -310,7 +334,19 @@ impl Native {
                     )
                 })?,
         );
-        wire::send_plain(socket, &self.nonce, wire::EXECUTE, 0)?;
+        #[cfg(feature = "execution-telemetry-verification")]
+        crate::execution_observer::resources("pre_gate", &self.execution_job, &self.group);
+        #[cfg(feature = "execution-telemetry-verification")]
+        let gate_begin = crate::execution_observer::clock();
+        let gate_result = wire::send_plain(socket, &self.nonce, wire::EXECUTE, 0);
+        #[cfg(feature = "execution-telemetry-verification")]
+        crate::execution_observer::gate(
+            &self.execution_job,
+            gate_begin,
+            crate::execution_observer::clock(),
+            gate_result.is_ok(),
+        );
+        gate_result?;
         self.released = true;
         Ok(deadline)
     }

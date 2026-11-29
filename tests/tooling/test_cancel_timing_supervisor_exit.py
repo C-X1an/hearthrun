@@ -42,9 +42,7 @@ class Child:
 
 class OwnedSupervisorExit(unittest.TestCase):
     def setUp(self):
-        scratch = ROOT / "tests/test-tmp"
-        scratch.mkdir(exist_ok=True)
-        self.context = tempfile.TemporaryDirectory(prefix="owned-exit-", dir=scratch)
+        self.context = tempfile.TemporaryDirectory(prefix="owned-exit-")
         self.addCleanup(self.context.cleanup)
         self.root = Path(self.context.name)
         script = ROOT / "benchmarks/cancellation.py"

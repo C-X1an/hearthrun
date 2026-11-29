@@ -23,7 +23,24 @@ The Rust aggregation core with a fixed C framing and I/O entry point completed 3
 | 8 MiB | 1 | 500 | 85.04 ms | 105.38 ms | 114.31 ms |
 | 8 MiB | 4 | 500 | 155.86 ms | 245.57 ms | 269.64 ms |
 
-The first full C run hit the bounded filesystem limit. The rerun compacted each successful shard after teardown and kept every raw attempt in its analysis population. Both standalone Rust binaries exited with signal 11 during native warmup. The completed Rust measurements use the linked architecture described above. Comparable execution-only clocks, per-job CPU and memory measurements, and the remaining workload matrix are open. Full AC-021 remains open. [Benchmark protocol](benchmarks/protocol.md)
+The first full C run hit the bounded filesystem limit. The rerun compacted each successful shard after teardown and kept every raw attempt in its analysis population. Both standalone Rust binaries exited with signal 11 during native warmup. The completed Rust measurements use the linked architecture described above. Full AC-021 remains open. [Benchmark protocol](benchmarks/protocol.md)
+
+### Instrumented Rust B-02
+
+A separate native run with the opt-in observer completed 3,900 rows. It recorded 900 warmups and 3,000 measured jobs with zero failures, successful teardown and zero trace loss. Independent replay verified all result aggregates and the observer measurements. [Captured instrumented evidence](verification/benchmark-execution-telemetry-observed.json)
+
+| Input | Configured concurrency | Measured jobs | Observer p50 | Observer p95 | Observer p99 |
+|---|---:|---:|---:|---:|---:|
+| 16 KiB | 1 | 500 | 7.317 ms | 12.751 ms | 17.018 ms |
+| 16 KiB | 4 | 500 | 43.715 ms | 80.926 ms | 100.484 ms |
+| 1 MiB | 1 | 500 | 13.554 ms | 22.326 ms | 28.209 ms |
+| 1 MiB | 4 | 500 | 47.667 ms | 93.735 ms | 121.200 ms |
+| 8 MiB | 1 | 500 | 76.090 ms | 134.173 ms | 173.908 ms |
+| 8 MiB | 4 | 500 | 86.425 ms | 152.802 ms | 179.064 ms |
+
+The interval starts immediately before the trusted gate send and ends when the supervisor receives the authenticated exit. It includes IPC, execution setup, namespace-init and descendant waits, and supervisor polling. CPU deltas span the pre-gate and quiescent snapshots of the owned cgroup. Lifetime CPU and memory peak include trusted leaf activity. Configured concurrency specifies wave width. Nearest-rank p99 is exploratory with 500 rows per group.
+
+The first smoke completed zero rows after rejecting fractional load averages in its internal environment reader. A later full attempt stopped after 650 successful source observations when the mandatory OOM probe timed out. Those 650 observations and 3,250 unrun rows remain a separate incomplete population.
 
 ## Native cancellation
 

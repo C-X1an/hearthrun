@@ -10,6 +10,8 @@ publish = false
 [features]
 # Explicitly test-only instrumentation; absent from all normal builds.
 cancellation-timing-verification = []
+# Explicit test artifact only; absent from normal builds.
+execution-telemetry-verification = []
 
 [dependencies]
 hearthrun-domain.workspace = true

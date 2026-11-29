@@ -1,0 +1,1260 @@
+{
+  "acceptance_status": "Scoped measurement; full AC-021 remains open",
+  "archive": {
+    "bytes": 96803793,
+    "files": 562,
+    "manifest_sha256": "607744ea1d2137454ef8fa0d64224ac0d407a38659d5e2f109f3ce74a041d085"
+  },
+  "attempts_sha256": "4140a98afa7454c159afd8c12b3f7fa1ccc9ef0fb6f7181b8d211166b894cc0e",
+  "benchmark": "B-02",
+  "captures": {
+    "controller": {
+      "category": "b02-execution-telemetry-full",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "88c55c555c95165e87f0a775c44c55daee8a515394aeac7cfbf8a9b025c4c97e"
+      },
+      "run_id": "20261129T130937-076438f5aaa2",
+      "source_sha256_after": "66397ccdbc626afd105f6045934469980362f50e23c34a3047ce95362e901be6",
+      "source_sha256_before": "66397ccdbc626afd105f6045934469980362f50e23c34a3047ce95362e901be6",
+      "status": "PASS"
+    },
+    "native": {
+      "category": "b02-telemetry-native-full",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "3ab9418e611af31c32ad3f2b65261e278ef6e24b52bf4f6fba89237860546819"
+      },
+      "run_id": "20261129T130937-2e40cd78e68a",
+      "source_sha256_after": "a89b59047a3ae4efdc3fcf364a97fbe593e5f76fa6d7d80be9e6d7bc963f4fa4",
+      "source_sha256_before": "a89b59047a3ae4efdc3fcf364a97fbe593e5f76fa6d7d80be9e6d7bc963f4fa4",
+      "status": "PASS"
+    },
+    "restored_replay": {
+      "category": "b02-telemetry-full-restored-replay",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "19d3ba936c260705fcaa163eb37d11e746b8a71f981da1b7ca9b89368a325f4d"
+      },
+      "run_id": "20261129T151823-26e639e115a7",
+      "source_sha256_after": "a89b59047a3ae4efdc3fcf364a97fbe593e5f76fa6d7d80be9e6d7bc963f4fa4",
+      "source_sha256_before": "a89b59047a3ae4efdc3fcf364a97fbe593e5f76fa6d7d80be9e6d7bc963f4fa4",
+      "status": "PASS"
+    }
+  },
+  "earlier_stopped_populations": [
+    {
+      "planned": 36,
+      "reason": "Internal environment JSON parser rejected fractional load values",
+      "run_id": "20261129T120931-728b153e32d3",
+      "source_pass": 0,
+      "unrun": 36
+    },
+    {
+      "planned": 3900,
+      "reason": "Mandatory owned cgroup OOM probe timed out before shard submission",
+      "run_id": "20261129T125717-96e0da514039",
+      "source_pass": 650,
+      "unrun": 3250
+    }
+  ],
+  "elapsed_seconds": 822.8223581549828,
+  "environment": {
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "machine": "x86_64",
+    "python": "3.14.4",
+    "system": "Linux"
+  },
+  "feature": "execution-telemetry-verification",
+  "groups": [
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 3148.0,
+            "1": 2661.5,
+            "2": 2419.0,
+            "3": 3353.5,
+            "4": 2656.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 934.5,
+          "max": 6390,
+          "min": 1345,
+          "p50": 2795,
+          "p95": 4985,
+          "p99": 5783,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 20201.5,
+            "1": 18235.5,
+            "2": 18941.0,
+            "3": 21796.5,
+            "4": 18517.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 3561.0,
+          "max": 140549,
+          "min": 10784,
+          "p50": 19238,
+          "p95": 38230,
+          "p99": 87424,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 4456448.0,
+            "1": 4456448.0,
+            "2": 4456448.0,
+            "3": 4456448.0,
+            "4": 4456448.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 0.0,
+          "max": 4456448,
+          "min": 4452352,
+          "p50": 4456448,
+          "p95": 4456448,
+          "p99": 4456448,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 7956390.5,
+            "1": 6947622.5,
+            "2": 6460855.5,
+            "3": 8477794.5,
+            "4": 7112970.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 2016939.0,
+          "max": 24222772,
+          "min": 3514298,
+          "p50": 7317434,
+          "p95": 12751231,
+          "p99": 17017679,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 11732.5,
+            "1": 11057.0,
+            "2": 9952.0,
+            "3": 13124.5,
+            "4": 9895.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 3229.5,
+          "max": 87976,
+          "min": 5100,
+          "p50": 11108,
+          "p95": 25105,
+          "p99": 41077,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "measured",
+        16384,
+        1
+      ],
+      "samples_failed": 0,
+      "samples_total": 500
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 3073.0,
+            "1": 2522.5,
+            "2": 2382.0,
+            "3": 4131.0,
+            "4": 2728.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 1749.0,
+          "max": 9248,
+          "min": 1397,
+          "p50": 2824,
+          "p95": 5426,
+          "p99": 6474,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 21605.5,
+            "1": 17668.0,
+            "2": 17191.0,
+            "3": 26843.0,
+            "4": 18576.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 9652.0,
+          "max": 136827,
+          "min": 12505,
+          "p50": 19158,
+          "p95": 36156,
+          "p99": 47202,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 4456448.0,
+            "1": 4456448.0,
+            "2": 4456448.0,
+            "3": 4456448.0,
+            "4": 4456448.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 0.0,
+          "max": 4456448,
+          "min": 4349952,
+          "p50": 4456448,
+          "p95": 4456448,
+          "p99": 4456448,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 37824638.5,
+            "1": 49270038.0,
+            "2": 35272159.5,
+            "3": 52585754.5,
+            "4": 43956595.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 17313595.0,
+          "max": 136851232,
+          "min": 3426615,
+          "p50": 43715430,
+          "p95": 80925710,
+          "p99": 100483504,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 11779.5,
+            "1": 10664.5,
+            "2": 10831.5,
+            "3": 16105.0,
+            "4": 11048.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 5440.5,
+          "max": 131193,
+          "min": 4865,
+          "p50": 11748,
+          "p95": 31250,
+          "p99": 57535,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "measured",
+        16384,
+        4
+      ],
+      "samples_failed": 0,
+      "samples_total": 500
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 10170.0,
+            "1": 11242.5,
+            "2": 8765.0,
+            "3": 15495.0,
+            "4": 12348.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 6730.0,
+          "max": 49907,
+          "min": 5788,
+          "p50": 11117,
+          "p95": 20776,
+          "p99": 27365,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 27094.5,
+            "1": 28796.5,
+            "2": 21884.5,
+            "3": 38809.5,
+            "4": 30625.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 16925.0,
+          "max": 95446,
+          "min": 15970,
+          "p50": 27590,
+          "p95": 50046,
+          "p99": 71326,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 5505024.0,
+            "1": 5505024.0,
+            "2": 5505024.0,
+            "3": 5505024.0,
+            "4": 5505024.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 0.0,
+          "max": 5767168,
+          "min": 5500928,
+          "p50": 5505024,
+          "p95": 5505024,
+          "p99": 5505024,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 12929611.5,
+            "1": 13393968.5,
+            "2": 11908977.0,
+            "3": 17040756.0,
+            "4": 14254241.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 5131779.0,
+          "max": 36569528,
+          "min": 7587927,
+          "p50": 13553615,
+          "p95": 22326463,
+          "p99": 28208768,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 9965.0,
+            "1": 11134.0,
+            "2": 8227.0,
+            "3": 14280.5,
+            "4": 11608.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 6053.5,
+          "max": 102685,
+          "min": 4076,
+          "p50": 10979,
+          "p95": 26163,
+          "p99": 58604,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "measured",
+        1048576,
+        1
+      ],
+      "samples_failed": 0,
+      "samples_total": 500
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 12482.5,
+            "1": 8550.0,
+            "2": 10005.5,
+            "3": 13577.0,
+            "4": 11782.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 5027.0,
+          "max": 51766,
+          "min": 6075,
+          "p50": 11146,
+          "p95": 22217,
+          "p99": 40426,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 35624.0,
+            "1": 22504.5,
+            "2": 25807.5,
+            "3": 34320.5,
+            "4": 29748.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 13119.5,
+          "max": 166869,
+          "min": 15882,
+          "p50": 29447,
+          "p95": 58105,
+          "p99": 109940,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 5505024.0,
+            "1": 5505024.0,
+            "2": 5505024.0,
+            "3": 5505024.0,
+            "4": 5505024.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 0.0,
+          "max": 5505024,
+          "min": 5361664,
+          "p50": 5505024,
+          "p95": 5505024,
+          "p99": 5505024,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 59985574.0,
+            "1": 40951198.0,
+            "2": 47273884.0,
+            "3": 58430030.5,
+            "4": 47013428.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 19034376.0,
+          "max": 218413092,
+          "min": 9041405,
+          "p50": 47667045,
+          "p95": 93735313,
+          "p99": 121200204,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 13641.0,
+            "1": 8151.0,
+            "2": 11032.5,
+            "3": 13746.0,
+            "4": 11404.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 5595.0,
+          "max": 265730,
+          "min": 4480,
+          "p50": 11796,
+          "p95": 26948,
+          "p99": 61043,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "measured",
+        1048576,
+        4
+      ],
+      "samples_failed": 0,
+      "samples_total": 500
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 70269.5,
+            "1": 59862.0,
+            "2": 115785.0,
+            "3": 76337.5,
+            "4": 81614.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 55923.0,
+          "max": 215200,
+          "min": 38896,
+          "p50": 75251,
+          "p95": 135405,
+          "p99": 172365,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 98184.5,
+            "1": 80474.0,
+            "2": 160640.0,
+            "3": 99374.5,
+            "4": 108418.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 80166.0,
+          "max": 401674,
+          "min": 56949,
+          "p50": 102401,
+          "p95": 190493,
+          "p99": 242790,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 12845056.0,
+            "1": 12845056.0,
+            "2": 12845056.0,
+            "3": 12845056.0,
+            "4": 12845056.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 0.0,
+          "max": 13107200,
+          "min": 12840960,
+          "p50": 12845056,
+          "p95": 12845056,
+          "p99": 12845056,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 71207524.5,
+            "1": 61493698.5,
+            "2": 115609459.0,
+            "3": 77139795.0,
+            "4": 83222641.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 54115760.5,
+          "max": 215113171,
+          "min": 40531465,
+          "p50": 76090161,
+          "p95": 134172845,
+          "p99": 173907906,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 12027.0,
+            "1": 9238.5,
+            "2": 18530.0,
+            "3": 11157.0,
+            "4": 11894.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 9291.5,
+          "max": 351196,
+          "min": 4696,
+          "p50": 12115,
+          "p95": 29266,
+          "p99": 102514,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "measured",
+        8388608,
+        1
+      ],
+      "samples_failed": 0,
+      "samples_total": 500
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 60288.5,
+            "1": 55600.5,
+            "2": 102390.5,
+            "3": 88560.0,
+            "4": 76463.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 46790.0,
+          "max": 167005,
+          "min": 33056,
+          "p50": 72101,
+          "p95": 121929,
+          "p99": 146206,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 84241.5,
+            "1": 75200.5,
+            "2": 141270.5,
+            "3": 122257.5,
+            "4": 100929.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 66070.0,
+          "max": 430946,
+          "min": 55911,
+          "p50": 97962,
+          "p95": 170212,
+          "p99": 212331,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 12845056.0,
+            "1": 12845056.0,
+            "2": 12845056.0,
+            "3": 12845056.0,
+            "4": 12845056.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 0.0,
+          "max": 13107200,
+          "min": 12668928,
+          "p50": 12845056,
+          "p95": 12845056,
+          "p99": 12845056,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 71419920.0,
+            "1": 67259528.0,
+            "2": 110137890.5,
+            "3": 101417976.0,
+            "4": 88879134.0
+          },
+          "count": 500,
+          "cross_batch_median_range": 42878362.5,
+          "max": 210980922,
+          "min": 44254087,
+          "p50": 86424618,
+          "p95": 152801953,
+          "p99": 179064043,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 9755.5,
+            "1": 8576.5,
+            "2": 15678.5,
+            "3": 12684.0,
+            "4": 11509.5
+          },
+          "count": 500,
+          "cross_batch_median_range": 7102.0,
+          "max": 105423,
+          "min": 4825,
+          "p50": 11549,
+          "p95": 25836,
+          "p99": 44092,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "measured",
+        8388608,
+        4
+      ],
+      "samples_failed": 0,
+      "samples_total": 500
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 3256.0,
+            "1": 2404.5,
+            "2": 2806.0,
+            "3": 2847.0,
+            "4": 2965.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 851.5,
+          "max": 9131,
+          "min": 1446,
+          "p50": 2798,
+          "p95": 4704,
+          "p99": 9040,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 27026.0,
+            "1": 18326.5,
+            "2": 17611.0,
+            "3": 21477.5,
+            "4": 21505.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 9415.0,
+          "max": 147514,
+          "min": 12841,
+          "p50": 20674,
+          "p95": 33946,
+          "p99": 66937,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 4456448.0,
+            "1": 4456448.0,
+            "2": 4456448.0,
+            "3": 4456448.0,
+            "4": 4456448.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 0.0,
+          "max": 4456448,
+          "min": 4452352,
+          "p50": 4456448,
+          "p95": 4456448,
+          "p99": 4456448,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 7205091.5,
+            "1": 4547298.0,
+            "2": 4588609.5,
+            "3": 5675270.0,
+            "4": 7284262.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 2736964.0,
+          "max": 13023101,
+          "min": 3504684,
+          "p50": 5504348,
+          "p95": 9072162,
+          "p99": 12276608,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 11072.5,
+            "1": 11303.5,
+            "2": 11330.0,
+            "3": 10713.0,
+            "4": 11105.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 617.0,
+          "max": 30365,
+          "min": 5637,
+          "p50": 11097,
+          "p95": 24836,
+          "p99": 28573,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "warmup",
+        16384,
+        1
+      ],
+      "samples_failed": 0,
+      "samples_total": 150
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 3091.5,
+            "1": 2376.5,
+            "2": 2266.5,
+            "3": 3248.0,
+            "4": 2464.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 981.5,
+          "max": 21778,
+          "min": 1492,
+          "p50": 2584,
+          "p95": 4487,
+          "p99": 19444,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 23963.0,
+            "1": 17806.0,
+            "2": 17247.5,
+            "3": 23390.0,
+            "4": 18007.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 6715.5,
+          "max": 83623,
+          "min": 12083,
+          "p50": 19060,
+          "p95": 30977,
+          "p99": 69892,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 4456448.0,
+            "1": 4456448.0,
+            "2": 4456448.0,
+            "3": 4456448.0,
+            "4": 4456448.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 0.0,
+          "max": 4714496,
+          "min": 4284416,
+          "p50": 4456448,
+          "p95": 4456448,
+          "p99": 4714496,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 11415820.5,
+            "1": 10993103.0,
+            "2": 10560161.0,
+            "3": 13896245.0,
+            "4": 11638994.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 3336084.0,
+          "max": 71721411,
+          "min": 3544460,
+          "p50": 11717774,
+          "p95": 62525825,
+          "p99": 70081062,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 12491.0,
+            "1": 8503.5,
+            "2": 9525.0,
+            "3": 13603.0,
+            "4": 8597.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 5099.5,
+          "max": 48936,
+          "min": 4228,
+          "p50": 10258,
+          "p95": 27366,
+          "p99": 38501,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "warmup",
+        16384,
+        4
+      ],
+      "samples_failed": 0,
+      "samples_total": 150
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 10427.0,
+            "1": 9792.5,
+            "2": 9291.5,
+            "3": 12110.0,
+            "4": 18540.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 9248.5,
+          "max": 29304,
+          "min": 6490,
+          "p50": 10527,
+          "p95": 21200,
+          "p99": 25669,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 26725.5,
+            "1": 25570.0,
+            "2": 24651.5,
+            "3": 28464.5,
+            "4": 44410.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 19759.0,
+          "max": 77514,
+          "min": 17245,
+          "p50": 27480,
+          "p95": 49504,
+          "p99": 59228,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 5505024.0,
+            "1": 5505024.0,
+            "2": 5505024.0,
+            "3": 5505024.0,
+            "4": 5505024.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 0.0,
+          "max": 5505024,
+          "min": 5500928,
+          "p50": 5505024,
+          "p95": 5505024,
+          "p99": 5505024,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 13577026.5,
+            "1": 11157385.0,
+            "2": 11276331.5,
+            "3": 14682761.5,
+            "4": 20216500.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 9059115.5,
+          "max": 43304551,
+          "min": 7151341,
+          "p50": 14176336,
+          "p95": 21738269,
+          "p99": 30937799,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 9400.5,
+            "1": 8954.5,
+            "2": 8870.0,
+            "3": 9549.5,
+            "4": 24482.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 15612.0,
+          "max": 72395,
+          "min": 5036,
+          "p50": 9802,
+          "p95": 29499,
+          "p99": 46257,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "warmup",
+        1048576,
+        1
+      ],
+      "samples_failed": 0,
+      "samples_total": 150
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 13310.0,
+            "1": 9304.0,
+            "2": 9012.5,
+            "3": 13327.5,
+            "4": 9596.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 4315.0,
+          "max": 36648,
+          "min": 5776,
+          "p50": 10835,
+          "p95": 18228,
+          "p99": 26906,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 38728.5,
+            "1": 24291.0,
+            "2": 23849.0,
+            "3": 33569.0,
+            "4": 23906.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 14879.5,
+          "max": 77041,
+          "min": 16353,
+          "p50": 27157,
+          "p95": 56114,
+          "p99": 72335,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 5505024.0,
+            "1": 5505024.0,
+            "2": 5505024.0,
+            "3": 5505024.0,
+            "4": 5505024.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 0.0,
+          "max": 5533696,
+          "min": 5328896,
+          "p50": 5505024,
+          "p95": 5505024,
+          "p99": 5513216,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 22025134.5,
+            "1": 31565784.5,
+            "2": 16181208.5,
+            "3": 25703476.0,
+            "4": 17064486.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 15384576.0,
+          "max": 130128212,
+          "min": 6758985,
+          "p50": 20462336,
+          "p95": 62829017,
+          "p99": 97769017,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 12592.5,
+            "1": 8583.0,
+            "2": 8432.5,
+            "3": 12363.0,
+            "4": 7354.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 5238.5,
+          "max": 83495,
+          "min": 4929,
+          "p50": 9468,
+          "p95": 22366,
+          "p99": 68584,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "warmup",
+        1048576,
+        4
+      ],
+      "samples_failed": 0,
+      "samples_total": 150
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 66710.5,
+            "1": 64906.5,
+            "2": 108938.5,
+            "3": 88481.5,
+            "4": 76879.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 44032.0,
+          "max": 161061,
+          "min": 46849,
+          "p50": 75640,
+          "p95": 125978,
+          "p99": 144014,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 94514.0,
+            "1": 89494.0,
+            "2": 148826.5,
+            "3": 119629.5,
+            "4": 99548.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 59332.5,
+          "max": 411227,
+          "min": 64862,
+          "p50": 103593,
+          "p95": 171865,
+          "p99": 318781,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 12845056.0,
+            "1": 12845056.0,
+            "2": 12845056.0,
+            "3": 12845056.0,
+            "4": 12845056.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 0.0,
+          "max": 13107200,
+          "min": 12845056,
+          "p50": 12845056,
+          "p95": 12845056,
+          "p99": 12845056,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 67405961.5,
+            "1": 66309770.0,
+            "2": 108946461.0,
+            "3": 89112118.5,
+            "4": 76842877.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 42636691.0,
+          "max": 160597236,
+          "min": 48580385,
+          "p50": 77034434,
+          "p95": 126877031,
+          "p99": 142094044,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 10129.0,
+            "1": 10442.5,
+            "2": 17806.0,
+            "3": 11927.5,
+            "4": 10439.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 7677.0,
+          "max": 52604,
+          "min": 5626,
+          "p50": 11500,
+          "p95": 30364,
+          "p99": 44328,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "warmup",
+        8388608,
+        1
+      ],
+      "samples_failed": 0,
+      "samples_total": 150
+    },
+    {
+      "metrics": {
+        "cgroup_cpu_delta_usec": {
+          "batch_success_medians": {
+            "0": 69631.0,
+            "1": 62431.0,
+            "2": 115863.5,
+            "3": 96161.0,
+            "4": 103879.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 53432.5,
+          "max": 156588,
+          "min": 38821,
+          "p50": 90367,
+          "p95": 137566,
+          "p99": 150879,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_cpu_lifetime_usec": {
+          "batch_success_medians": {
+            "0": 94580.0,
+            "1": 85805.5,
+            "2": 159837.0,
+            "3": 133720.5,
+            "4": 138966.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 74031.5,
+          "max": 585040,
+          "min": 56318,
+          "p50": 121550,
+          "p95": 192640,
+          "p99": 207416,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "cgroup_memory_peak_bytes": {
+          "batch_success_medians": {
+            "0": 12845056.0,
+            "1": 12845056.0,
+            "2": 12845056.0,
+            "3": 12845056.0,
+            "4": 12845056.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 0.0,
+          "max": 13107200,
+          "min": 12701696,
+          "p50": 12845056,
+          "p95": 12845056,
+          "p99": 12845056,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "execution_observation_ns": {
+          "batch_success_medians": {
+            "0": 73646921.5,
+            "1": 71176900.0,
+            "2": 118642249.0,
+            "3": 102895384.5,
+            "4": 113485005.5
+          },
+          "count": 150,
+          "cross_batch_median_range": 47465349.0,
+          "max": 164625779,
+          "min": 58004201,
+          "p50": 95951731,
+          "p95": 142091557,
+          "p99": 158511814,
+          "p99_warning": "exploratory below 1000 successful samples"
+        },
+        "gate_send_bracket_ns": {
+          "batch_success_medians": {
+            "0": 11583.5,
+            "1": 9881.5,
+            "2": 16686.5,
+            "3": 15327.0,
+            "4": 19296.0
+          },
+          "count": 150,
+          "cross_batch_median_range": 9414.5,
+          "max": 176947,
+          "min": 4218,
+          "p50": 13292,
+          "p95": 32075,
+          "p99": 95379,
+          "p99_warning": "exploratory below 1000 successful samples"
+        }
+      },
+      "phase_bytes_concurrency": [
+        "warmup",
+        8388608,
+        4
+      ],
+      "samples_failed": 0,
+      "samples_total": 150
+    }
+  ],
+  "limitations": [
+    "The separate observer records trusted userspace gate-send through authenticated exit receipt.",
+    "The cgroup CPU and memory measures include trusted leaf activity. Memory peak describes the owned group lifetime.",
+    "Configured concurrency describes wave width. Overlap and exact guest instruction timing require separate proof.",
+    "The warmup and measured groups are separate. Nearest-rank p99 values below 1000 successful samples are exploratory."
+  ],
+  "measurements": {
+    "failures": 0,
+    "measured": 3000,
+    "separate_hold_control": 1,
+    "total": 3900,
+    "trace_shards": 60,
+    "unrun": 0,
+    "warmups": 900
+  },
+  "population": "B-02-execution-observer-v1",
+  "result_and_trace_analysis": {
+    "bytes": 3819181,
+    "sha256": "62af2807e8e57409aee89895a6b23284b634de62b0bdc5a1e19c2b59ad860f90"
+  },
+  "sample_sha256": "a64fb6173766e04ccdb3426cfe0700027b8f0bd505fc6be7d4eeecf566d5bb29",
+  "schema_version": 1,
+  "scope": "Separate instrumented Rust aggregate campaign in native owned cgroups on the recorded Linux host",
+  "semantics": {
+    "cgroup_cpu_delta_usec": "pre-gate cpu.stat usage_usec to quiescent-before-removal; all owned leaf processes, includes trusted init/launcher",
+    "cgroup_cpu_lifetime_usec": "quiescent cpu.stat usage_usec, entire owned leaf lifetime",
+    "cgroup_memory_peak_bytes": "memory.peak for entire owned leaf lifetime, including trusted launcher/setup; not process max RSS",
+    "execution_observation_ns": "gate-send begin to authenticated READY-sender EXIT receipt; includes IPC, exec setup, namespace init/descendant wait and supervisor polling"
+  },
+  "source_sha256": "a89b59047a3ae4efdc3fcf364a97fbe593e5f76fa6d7d80be9e6d7bc963f4fa4",
+  "status": "PASS"
+}

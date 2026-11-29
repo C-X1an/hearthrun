@@ -104,6 +104,10 @@ For the Rust B-02 workload, install the matching pinned `x86_64-unknown-linux-mu
 
 Select `--workload B-02 --aggregate-fixture ABS_APPROVED_STATIC_AGGREGATE` to measure the Rust workload alone. Keep `--fixture` set to the approved C task for the required cancellation control. In the Make targets, set `HEARTHRUN_BENCH_WORKLOAD=B-02` and `HEARTHRUN_BENCH_AGGREGATE` to the approved executable path. The independent Python oracle compares all four fields. Rust B-02 uses five seeds, three sizes, concurrency 1 and 4, and 30 warm-ups plus 100 measured jobs per combination. The earlier C campaign has its own documented scope.
 
+The instrumented population uses `execution_campaign.py` with a separately captured release built with exactly `execution-telemetry-verification`. That feature is off in ordinary builds. Preserve the captured build and raw streams, `execution-provenance/`, every shard's observer stream and exit record, and the original attempt and sample journals. Replay the retained population with `analyze_execution.py --work ABS_CAPTURED_WORK`. The analyzer verifies the base workload and result population before joining the trace rows.
+
+The observed interval runs from authenticated gate-send begin to supervisor receipt of authenticated exit. The CPU delta reads the same owned cgroup before the gate and after quiescence. Lifetime CPU and memory peak include trusted setup and launcher activity. Compare these metrics within the instrumented population. The ordinary campaign measures client-observed latency, and separate measurements are needed for exact guest execution time or per-process maximum RSS.
+
 ## Cancellation workload
 
 Capture `make cancellation-fixture` with the same approved musl C compiler. The benchmark build record includes a `cancellation` object with the actual fixture source digest (`source_sha256`), executable digest (`fixture_sha256`), compile command (`build_command`), and capture manifest digest (`capture_manifest_sha256`). The campaign validates those values alongside the release binaries.

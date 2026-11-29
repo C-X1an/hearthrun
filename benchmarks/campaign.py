@@ -258,6 +258,9 @@ class Shard(n.Harness):
 
 
 class Campaign:
+    # Default behavior is unchanged; additive instrumented drivers may override.
+    shard_type = Shard
+
     def __init__(self, args: argparse.Namespace):
         self.args = args
         self.work = n.absolute(args.work)
@@ -282,7 +285,7 @@ class Campaign:
 
     def preflight(self) -> None:
         # Use the same mandatory host/storage/owner/descriptor checks as native E2E.
-        initial = Shard(self.args)
+        initial = self.shard_type(self.args)
         self.active = initial
         initial.preflight()
         errors = initial.cleanup()
@@ -599,7 +602,7 @@ class Campaign:
             hargs.work = str(self.work / f"shard-{self.shard_serial:04d}")
             if workload == "B-02" and self.args.aggregate_fixture:
                 hargs.fixture = self.args.aggregate_fixture
-            h = Shard(hargs)
+            h = self.shard_type(hargs)
             self.active = h
             succeeded = False
             try:
@@ -635,7 +638,7 @@ class Campaign:
         self.shard_serial += 1
         hargs = argparse.Namespace(**vars(self.args))
         hargs.work = str(self.work / f"shard-{self.shard_serial:04d}")
-        h = Shard(hargs)
+        h = self.shard_type(hargs)
         self.active = h
         succeeded = False
         try:
@@ -651,7 +654,7 @@ class Campaign:
                 self.active = None
                 n.require(not errors, f"hold preflight cleanup failed: {errors}")
 
-    def summary(self, interrupted: str | None) -> None:
+    def summary_data(self, interrupted: str | None) -> dict[str, Any]:
         groups: dict[tuple[Any, ...], list[dict[str, Any]]] = collections.defaultdict(list)
         for row in self.rows:
             groups[(row["workload"], row["phase"], row["backend"], row["bytes"], row["concurrency"], row["policy_digest"])].append(row)
@@ -672,13 +675,16 @@ class Campaign:
                 "batch_success_median_ms": batch_medians,
                 "cross_batch_median_range_ms": max(batch_medians.values()) - min(batch_medians.values()) if batch_medians else None,
                 "p99_warning": "exploratory below 1000 successful samples" if len(success) < 1000 else None})
-        json_file(self.work / "summary.json", {"status": "FAIL" if self.failed or interrupted else "PASS",
+        return {"status": "FAIL" if self.failed or interrupted else "PASS",
             "scope": self.args.mode, "acceptance_status": "NOT ESTABLISHED; scoped campaign and independent review required",
             "interrupted": interrupted, "completed_samples": len(self.rows), "quantile_method": "nearest rank",
             "latency_population": "successful samples; all-attempt observed durations separately, failures retained in denominator",
             "groups": results, "scope_shortfalls": self.shortfalls, "retained_shard_accounted_bytes": self.allocated,
             "retained_accounted_inodes": self.retained_inodes,
-            "background_load_end": os.getloadavg()})
+            "background_load_end": os.getloadavg()}
+
+    def summary(self, interrupted: str | None) -> None:
+        json_file(self.work / "summary.json", self.summary_data(interrupted))
 
 
 SHORTFALLS = [

@@ -10,6 +10,8 @@ publish = false
 native-verification = []
 # Instrumented benchmark artifact only; never enable for production delivery.
 cancellation-timing-verification = ["hearthrun-launcher/cancellation-timing-verification", "rustix/time"]
+# Separate instrumented B-02 artifact; never a normal performance population.
+execution-telemetry-verification = ["hearthrun-launcher/execution-telemetry-verification", "rustix/time"]
 
 [[test]]
 name = "publication_acceptance"

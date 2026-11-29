@@ -214,7 +214,17 @@ impl Publisher {
         let results = open_directory(&root, RESULTS, uid)?;
         // Also sync an existing name: this call must not rely on another caller
         // having completed a prior mkdir's parent fsync.
+        #[cfg(all(test, feature = "native-verification"))]
+        operation(
+            injected_faults::before_startup_directory_sync(&results, "results directory"),
+            "cannot sync results directory",
+        )?;
         operation(fs::fsync(&results), "cannot sync results directory")?;
+        #[cfg(all(test, feature = "native-verification"))]
+        operation(
+            injected_faults::before_startup_directory_sync(&root, "results parent"),
+            "cannot sync results parent",
+        )?;
         operation(fs::fsync(&root), "cannot sync results parent")?;
         let stat = operation(fs::fstat(&results), "cannot inspect results identity")?;
         Ok(Self {
