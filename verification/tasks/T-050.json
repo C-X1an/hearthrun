@@ -1,0 +1,252 @@
+{
+  "criteria": {
+    "AC-012": {
+      "deterministic_crash_cases": 12,
+      "historical_control": [
+        {
+          "category": "recovery-positive",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "26775634e64b4aa41a4bf6ca60a9d087b9126c81ea3a17211595f72615282f44"
+          },
+          "run_id": "20261124T174529-e1a81e21c07e",
+          "source_sha256_after": "f7595bf20a5542bd71f8141f8ca5571e433b1da89db90a0ea1ebf5b69d9fc988",
+          "source_sha256_before": "f7595bf20a5542bd71f8141f8ca5571e433b1da89db90a0ea1ebf5b69d9fc988",
+          "status": "PASS"
+        },
+        {
+          "category": "recovery-mutant",
+          "exit_code": 1,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "af153326401fa3ad2034d234a3af2e74465e82b194e2f8c388195ba3ea7652f8"
+          },
+          "run_id": "20261124T174536-c567c6f0dcf0",
+          "source_sha256_after": "c2009c9bdd5607936f608660a8b89a4fb09109dfa1afaabfbac6819963da880e",
+          "source_sha256_before": "c2009c9bdd5607936f608660a8b89a4fb09109dfa1afaabfbac6819963da880e",
+          "status": "FAIL"
+        },
+        {
+          "category": "recovery-restored",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "aecd1eb9809405ec20798daf2bd33f81293b93fd1dde4dbb2951a73b524776cc"
+          },
+          "run_id": "20261124T174550-6b0fadda236e",
+          "source_sha256_after": "f7595bf20a5542bd71f8141f8ca5571e433b1da89db90a0ea1ebf5b69d9fc988",
+          "source_sha256_before": "f7595bf20a5542bd71f8141f8ca5571e433b1da89db90a0ea1ebf5b69d9fc988",
+          "status": "PASS"
+        }
+      ],
+      "observed": {
+        "category": "recovery-matrix",
+        "exit_code": 0,
+        "git_commit": null,
+        "raw_hashes": {
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout": "901703774e80e99987bc27ed48bea99f0f3de968a9fd57990b7f84abe1bc94a8"
+        },
+        "run_id": "20261125T071159-a8aac8fcb0bc",
+        "source_sha256_after": "66397ccdbc626afd105f6045934469980362f50e23c34a3047ce95362e901be6",
+        "source_sha256_before": "66397ccdbc626afd105f6045934469980362f50e23c34a3047ce95362e901be6",
+        "status": "PASS"
+      },
+      "status": "PASS"
+    },
+    "AC-016": {
+      "remaining_scope": [
+        "Other Store write, sync and rename transaction contexts",
+        "Kernel-generated I/O errors beyond recorded filesystem pressure"
+      ],
+      "scoped_captures": {
+        "Publisher startup parent sync": {
+          "category": "publisher-startup-sync-green-parent",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "2abcca02c6b60394f63d4efa1accaa8936830753457e6afa6614c6761d42e65d"
+          },
+          "run_id": "20261129T130750-e57d7364be6d",
+          "source_sha256_after": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+          "source_sha256_before": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+          "status": "PASS"
+        },
+        "Publisher startup results sync": {
+          "category": "publisher-startup-sync-green-results",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "4942f0b98300532852c74c5597af6ed250907c03faeb082ca46b79e9510504a2"
+          },
+          "run_id": "20261129T130750-29a1f3a46070",
+          "source_sha256_after": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+          "source_sha256_before": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+          "status": "PASS"
+        },
+        "initial record rename": {
+          "category": "initial-record-rename-green-initial",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "20e4804996e443b1d6af187ac4f5c3dc420b195b5e2dccb48567a2c04ba135f9"
+          },
+          "run_id": "20261129T153521-4e02ec8f1fc8",
+          "source_sha256_after": "f6040c1b4b3073281e475466261d1cbdc8c2ccb7db64524dbcb15fc2a9db526d",
+          "source_sha256_before": "f6040c1b4b3073281e475466261d1cbdc8c2ccb7db64524dbcb15fc2a9db526d",
+          "status": "PASS"
+        },
+        "initial record write, sync and admission directory syncs": {
+          "category": "admission-persistence-green",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "df8b264f716e87640a3b96054c97d79366a24223a70d5adb8555c1ffa07d67db"
+          },
+          "run_id": "20261130T135528-eb2924395657",
+          "source_sha256_after": "9f8220850780efae207ab3257a7218f0454a05b67952fce73e14f2bfeefa0a0a",
+          "source_sha256_before": "9f8220850780efae207ab3257a7218f0454a05b67952fce73e14f2bfeefa0a0a",
+          "status": "PASS"
+        },
+        "near-full filesystem pressure": {
+          "category": "native-publication-enospc",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "94adb14df3ede29b8c707c8e151b044729cba5a4a3134b6b6f8d52ca62c4583b"
+          },
+          "run_id": "20261122T155436-59686f845ee5",
+          "source_sha256_after": "fd12113fecd5901e46b352d4aa099b5a8999bd843f2b165ff8d0373d3c61e745",
+          "source_sha256_before": "fd12113fecd5901e46b352d4aa099b5a8999bd843f2b165ff8d0373d3c61e745",
+          "status": "PASS"
+        },
+        "retry catalog temporary file sync": {
+          "category": "retry-catalog-sync-green-catalog",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "25f90ba185fb497ae27a887e2ddf4a6b6cb4f3c3481ae48269e937d5f2fb0e83"
+          },
+          "run_id": "20261129T152300-c5d96ed7cdec",
+          "source_sha256_after": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+          "source_sha256_before": "2e18922494bef0f31f51a14e7c4665f89e8c8834d3fbfe20e94cffd5361c13f0",
+          "status": "PASS"
+        },
+        "terminal partial write": {
+          "category": "terminal-write-rename-green-partial",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "63f29fe8109b1b4fc37d6327fb00c7377a448702fb70965322534e8d023dec67"
+          },
+          "run_id": "20261129T123510-0206199716f9",
+          "source_sha256_after": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+          "source_sha256_before": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+          "status": "PASS"
+        },
+        "terminal replacement rename": {
+          "category": "terminal-write-rename-green-replacement",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "30d40f1e6ba0502a42bb3e61073c521fda75caf0316e7468ccdd79af6b440ff6"
+          },
+          "run_id": "20261129T123510-e11cfe5c079f",
+          "source_sha256_after": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+          "source_sha256_before": "12b40ecf153b4fa503f4ed009e0fe270707373c5690eb1e31069a6ead1377af2",
+          "status": "PASS"
+        },
+        "terminal temporary file sync": {
+          "category": "terminal-file-sync-green",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "1fbd9001dde659cb533c7d97c59ffeb17efeb3e2846f20e7424b5aaa8ad35e3f"
+          },
+          "run_id": "20261129T115724-aa9ca504214d",
+          "source_sha256_after": "5f22dffdb17da54066cbe5794e73c18633da5b79be137c0e7e15c2908133cca8",
+          "source_sha256_before": "5f22dffdb17da54066cbe5794e73c18633da5b79be137c0e7e15c2908133cca8",
+          "status": "PASS"
+        }
+      },
+      "status": "PARTIAL"
+    },
+    "AC-017": {
+      "conflicts": 5,
+      "exact_retries": 4,
+      "historical_control": [
+        {
+          "category": "idempotency-baseline",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "004040f9353a564d80fcaa37f6a9ea01e98658fe4f64698975085df40c8c40f6"
+          },
+          "run_id": "20261123T155234-7f4c15a1cb64",
+          "source_sha256_after": "2eebd380a97bd4e007f5408da67edb1408e79665244b462769a27b742f505434",
+          "source_sha256_before": "2eebd380a97bd4e007f5408da67edb1408e79665244b462769a27b742f505434",
+          "status": "PASS"
+        },
+        {
+          "category": "idempotency-negative",
+          "exit_code": 1,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "101b663d1089f57b1db7917d50e3e29b090f972c540a638ad2a4253fad26a71c"
+          },
+          "run_id": "20261123T155238-a7964a10faf5",
+          "source_sha256_after": "2371b179af1c45391b7c7841b5dd05f2cae48a41139da6fc77587ede66f669c8",
+          "source_sha256_before": "2371b179af1c45391b7c7841b5dd05f2cae48a41139da6fc77587ede66f669c8",
+          "status": "FAIL"
+        },
+        {
+          "category": "idempotency-restored",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "004040f9353a564d80fcaa37f6a9ea01e98658fe4f64698975085df40c8c40f6"
+          },
+          "run_id": "20261123T155240-1f46ec9393b5",
+          "source_sha256_after": "2eebd380a97bd4e007f5408da67edb1408e79665244b462769a27b742f505434",
+          "source_sha256_before": "2eebd380a97bd4e007f5408da67edb1408e79665244b462769a27b742f505434",
+          "status": "PASS"
+        }
+      ],
+      "lost_replies": 2,
+      "observed": {
+        "category": "native-locked-idempotency",
+        "exit_code": 0,
+        "git_commit": null,
+        "raw_hashes": {
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout": "6cd6ae8ed86c8b5eaf21b9ca6c57774d2977c318c3a6673e48f90b039f69aba9"
+        },
+        "run_id": "20261123T155209-cecd68d9f2f1",
+        "source_sha256_after": "2eebd380a97bd4e007f5408da67edb1408e79665244b462769a27b742f505434",
+        "source_sha256_before": "2eebd380a97bd4e007f5408da67edb1408e79665244b462769a27b742f505434",
+        "status": "PASS"
+      },
+      "status": "PASS"
+    }
+  },
+  "schema_version": 1,
+  "scope": "Historical captures for each individually identified source snapshot",
+  "status": "PARTIAL",
+  "task": "T-050"
+}

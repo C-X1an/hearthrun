@@ -1,0 +1,58 @@
+{
+  "criteria": {
+    "AC-003": {
+      "admitted_jobs": 0,
+      "captures": [
+        {
+          "category": "doctor-regression",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "433a4a2e964973fc5a31829a1c9646062f9933604ce311ba0c2a91d51b20c9c7"
+          },
+          "run_id": "20261118T101730-bc91ec5e4c44",
+          "source_sha256_after": "600440d5fdf761fabf759d4851bf4af53ed206111bd352514e63d72501967168",
+          "source_sha256_before": "600440d5fdf761fabf759d4851bf4af53ed206111bd352514e63d72501967168",
+          "status": "PASS"
+        },
+        {
+          "category": "native-host-refusal",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "a767876aa99a950f689322bf8e7fc6c1c440fb21e01699abd17cac2ff8fe9804"
+          },
+          "run_id": "20261122T183732-6482c9dfd705",
+          "source_sha256_after": "08b42162998bada9178f4141e63f9aa8809a830c312cefa6ac789da3945ff4b6",
+          "source_sha256_before": "08b42162998bada9178f4141e63f9aa8809a830c312cefa6ac789da3945ff4b6",
+          "status": "PASS"
+        }
+      ],
+      "committed_results": 0,
+      "doctor_cases": 15,
+      "human_blocked": "HA-006: a separate genuinely unsupported Linux host",
+      "not_run": [
+        "locked negative control",
+        "exhaustive individual mandatory-operation faults"
+      ],
+      "observed_failed_features": [
+        "close_range",
+        "delegated_cgroup_operations",
+        "landlock_application_denial",
+        "namespaces_minimal_root",
+        "openat2_resolution",
+        "pidfd_signal_reap",
+        "seccomp_arch_x32_default_deny"
+      ],
+      "owned_cgroups_remaining": 0,
+      "separate_native_refusals": 7,
+      "status": "PARTIAL"
+    }
+  },
+  "schema_version": 1,
+  "scope": "Historical captured observations for the individually identified source snapshots",
+  "status": "PARTIAL",
+  "task": "T-012"
+}

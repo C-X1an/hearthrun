@@ -1,0 +1,74 @@
+{
+  "criterion": "AC-021",
+  "measured_populations": [
+    {
+      "completed_rows": 36750,
+      "population": "B-01 and C aggregation",
+      "report": "../benchmark-observed.json",
+      "sha256": "9d262773c9670562e2928fa25fca3cd21f4bd2cda483321a1b36d86ce8e9e670"
+    },
+    {
+      "completed_rows": 3900,
+      "population": "B-02 Rust client-observed",
+      "report": "../benchmark-rust-b02-observed.json",
+      "sha256": "4153d5dbce064c297cae557476baeaa5f7f6861203eed829f47b2cb6d8e6ebc0"
+    },
+    {
+      "completed_rows": 3900,
+      "population": "B-02 Rust instrumented",
+      "report": "../benchmark-execution-telemetry-observed.json",
+      "sha256": "c6ea57d9ed86dab307aa077c917af49b90831899eb7d85de158566191d914cf5"
+    },
+    {
+      "completed_rows": 3000,
+      "population": "B-03 client-observed",
+      "report": "../benchmark-cancellation-observed.json",
+      "sha256": "52dbfe29fe3177f6f2276030ac8c1cffee3e716811a88a4e5f0bb60d8073c3c5"
+    },
+    {
+      "completed_rows": 3000,
+      "population": "B-03 instrumented",
+      "report": "../benchmark-cancellation-exact-observed.json",
+      "sha256": "f494bb8f256dda852cf37274ac493aee4176a548fac6b6e0da672f2c826dd60e"
+    },
+    {
+      "completed_rows": 120,
+      "population": "B-04 resource and admission",
+      "report": "../benchmark-capacity-observed.json",
+      "sha256": "cae89d6dfc07cfb04133fc7e652bae78b13e80939f816e6769b564055ca65e31"
+    },
+    {
+      "completed_rows": 1200,
+      "population": "B-05 seeded restart recovery",
+      "report": "../benchmark-recovery-observed.json",
+      "sha256": "22ad1e249d51806f8dcb3edb9ca00c6e0ed3863057d2370d69e2ba174a873140"
+    },
+    {
+      "completed_rows": 5000,
+      "population": "B-06 lifecycle retention",
+      "report": "../benchmark-retention-observed.json",
+      "sha256": "226cb32c9871dc6724c6f5f9cd9ec5b1d404fae736d93bbfbbf3f685b2351df2"
+    }
+  ],
+  "offline_control": {
+    "report": "../benchmark-execution-omission-observed.json",
+    "scope": "Offline omission control on an exact disposable copy of archived native benchmark evidence",
+    "sha256": "e0f926ff36981a8ce348ab1c5e8f07b3c50e9f83fd94ea99abaaa83f16c57429",
+    "stage_exits": [
+      0,
+      1,
+      0
+    ]
+  },
+  "remaining_scope": [
+    "Equivalent sandbox comparison and remaining locked benchmark coverage",
+    "Attribution of the positive late supervisor RSS slope in B-06"
+  ],
+  "schema_version": 1,
+  "scope": "Index of separately captured benchmark populations and an offline analyzer control",
+  "status": "PARTIAL",
+  "task": "T-080",
+  "unrun": [
+    "Optional B-07 comparator"
+  ]
+}

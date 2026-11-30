@@ -1,0 +1,97 @@
+{
+  "criteria": {
+    "AC-002": {
+      "active": 4,
+      "captures": [
+        {
+          "category": "scheduler-locked-admission",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "9b220dda4cea12f9dadd67f1ec78f388505668f0f8fa4fc707b7891c2a3bfac1"
+          },
+          "run_id": "20261126T044848-2da76a3bc81f",
+          "source_sha256_after": "b8ee64f97215a7d9a964ea445a3af930c116843ba5fef26dd36a41d92c8c7db6",
+          "source_sha256_before": "b8ee64f97215a7d9a964ea445a3af930c116843ba5fef26dd36a41d92c8c7db6",
+          "status": "PASS"
+        }
+      ],
+      "fifo_starts": 16,
+      "next_request": "QUEUE_FULL",
+      "not_run": [
+        "locked capacity negative control"
+      ],
+      "owned_cgroups_remaining": 0,
+      "queued": 16,
+      "status": "PARTIAL"
+    },
+    "AC-011": {
+      "captures": [
+        {
+          "category": "terminal-baseline",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "ee752be97f52160f558f15f18e9dbda944626696d363d63f78d2813551a34b57"
+          },
+          "run_id": "20261124T152128-031b54841401",
+          "source_sha256_after": "8ca79fc0297298f33e97ccfeb46ecb719c9be7b8578aff09b71cd839d27fe2e0",
+          "source_sha256_before": "8ca79fc0297298f33e97ccfeb46ecb719c9be7b8578aff09b71cd839d27fe2e0",
+          "status": "PASS"
+        },
+        {
+          "category": "terminal-negative",
+          "exit_code": 101,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "51e1514e2e78d437f7a0d9343c1a8240b6cd6726c9e4307ec9b5811aa4e8d466",
+            "stdout": "29cbc155a0e8a153b278fb03995d7049b7ad35ba4fe9fd693bb7b9417356741f"
+          },
+          "run_id": "20261124T152132-3633133e79f2",
+          "source_sha256_after": "b1b0a372ab2234c6ab1162bb4abf4c48b4e623fa1285a94d1e93581502d1c7fb",
+          "source_sha256_before": "b1b0a372ab2234c6ab1162bb4abf4c48b4e623fa1285a94d1e93581502d1c7fb",
+          "status": "FAIL"
+        },
+        {
+          "category": "terminal-restored",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "75d2c6ed53d4a179b25c46aa1208fc1bff251b9d2a0bdc8cb0b32c6d561bc7ca"
+          },
+          "run_id": "20261124T152134-a8c9523ec345",
+          "source_sha256_after": "8ca79fc0297298f33e97ccfeb46ecb719c9be7b8578aff09b71cd839d27fe2e0",
+          "source_sha256_before": "8ca79fc0297298f33e97ccfeb46ecb719c9be7b8578aff09b71cd839d27fe2e0",
+          "status": "PASS"
+        }
+      ],
+      "controller": {
+        "category": "native-terminal-control",
+        "exit_code": 0,
+        "git_commit": null,
+        "raw_hashes": {
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout": "a50b9e6c405c4043f1722fa69e462c901b42c80b7ae04075e01d01fa02d87ccc"
+        },
+        "run_id": "20261124T152107-96a36961f3f4",
+        "source_sha256_after": "8ca79fc0297298f33e97ccfeb46ecb719c9be7b8578aff09b71cd839d27fe2e0",
+        "source_sha256_before": "8ca79fc0297298f33e97ccfeb46ecb719c9be7b8578aff09b71cd839d27fe2e0",
+        "status": "PASS"
+      },
+      "historical_control_exits": [
+        0,
+        101,
+        0
+      ],
+      "observation": "Slot and result remain withheld during populated and empty-but-unreaped observations",
+      "status": "PASS"
+    }
+  },
+  "schema_version": 1,
+  "scope": "Historical captured observations for the individually identified source snapshots",
+  "status": "PARTIAL",
+  "task": "T-021"
+}

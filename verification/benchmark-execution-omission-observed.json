@@ -1,0 +1,107 @@
+{
+  "benchmark": "B-02",
+  "captures": {
+    "offline": {
+      "category": "b02-omission-r2-offline",
+      "exit_code": 0,
+      "git_commit": "27bc1a8132a3b84ab785c0464eaf81211231dd86",
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "a9d47a2e89f70ff54888a3684eec5af80851a35b473ea65a2a9754a12ab6ed34"
+      },
+      "run_id": "20261130T104005-c8f60d853eea",
+      "source_sha256_after": "5e77d20087677b5e90adf0bc8a0ade2c0fe0fd0ef114bd05689ae0890d32ca84",
+      "source_sha256_before": "5e77d20087677b5e90adf0bc8a0ade2c0fe0fd0ef114bd05689ae0890d32ca84",
+      "status": "PASS"
+    },
+    "outer": {
+      "category": "b02-omission-r2-controller",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "0d26e2eb70278551ab28fc6ff479ba2d1dbb23e83b1b543cb35c2c850620727c"
+      },
+      "run_id": "20261130T104005-06f91ddc4edf",
+      "source_sha256_after": "a345313eb7a0cb4ce0e71a39b3f894216ce1d884615217bf68b302924e6911a6",
+      "source_sha256_before": "a345313eb7a0cb4ce0e71a39b3f894216ce1d884615217bf68b302924e6911a6",
+      "status": "PASS"
+    },
+    "stages": [
+      {
+        "category": "b02-full-sample-baseline",
+        "exit_code": 0,
+        "git_commit": "27bc1a8132a3b84ab785c0464eaf81211231dd86",
+        "raw_hashes": {
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout": "5dc0074766db8e91bd8759eabddc4d0b34894d5e6db4553e34450f52aac3bac8"
+        },
+        "run_id": "20261130T104006-bad110eeef14",
+        "source_sha256_after": "5e77d20087677b5e90adf0bc8a0ade2c0fe0fd0ef114bd05689ae0890d32ca84",
+        "source_sha256_before": "5e77d20087677b5e90adf0bc8a0ade2c0fe0fd0ef114bd05689ae0890d32ca84",
+        "status": "PASS"
+      },
+      {
+        "category": "b02-full-sample-missing",
+        "exit_code": 1,
+        "git_commit": "27bc1a8132a3b84ab785c0464eaf81211231dd86",
+        "raw_hashes": {
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout": "b6a68edd25c24745ca90eb7ba06adac474d41e78305b773b13abb81c36d26d84"
+        },
+        "run_id": "20261130T104013-ade6668f2eb9",
+        "source_sha256_after": "5e77d20087677b5e90adf0bc8a0ade2c0fe0fd0ef114bd05689ae0890d32ca84",
+        "source_sha256_before": "5e77d20087677b5e90adf0bc8a0ade2c0fe0fd0ef114bd05689ae0890d32ca84",
+        "status": "FAIL"
+      },
+      {
+        "category": "b02-full-sample-restored",
+        "exit_code": 0,
+        "git_commit": "27bc1a8132a3b84ab785c0464eaf81211231dd86",
+        "raw_hashes": {
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout": "7317019b656693ed3e23da815d3ac771ceae67bd4db286bd9a725dd6455f5256"
+        },
+        "run_id": "20261130T104014-7f702dcd9dec",
+        "source_sha256_after": "5e77d20087677b5e90adf0bc8a0ade2c0fe0fd0ef114bd05689ae0890d32ca84",
+        "source_sha256_before": "5e77d20087677b5e90adf0bc8a0ade2c0fe0fd0ef114bd05689ae0890d32ca84",
+        "status": "PASS"
+      }
+    ]
+  },
+  "criterion": "AC-021",
+  "limits": "No new workload execution or release acceptance is credited by this offline proof.",
+  "omission": {
+    "attempted_rows_retained": 3900,
+    "base_error": "dropped sample or interrupted intent",
+    "execution_observation_ns": 218413092,
+    "row_sha256": "0a24cfb8939e02960277cf3577615fa3fdf8b76137b944009bc21f3901120469",
+    "rule": "Unique maximum observed interval among measured successful rows"
+  },
+  "original_native_capture": "20261129T130937-2e40cd78e68a",
+  "restored": {
+    "failed_rows": 0,
+    "files": {
+      "execution-analysis.json": {
+        "bytes": 3819181,
+        "sha256": "62af2807e8e57409aee89895a6b23284b634de62b0bdc5a1e19c2b59ad860f90"
+      },
+      "execution-samples.jsonl": {
+        "bytes": 3784763,
+        "sha256": "c334acba4043801821abc985cbba48f9f37588f861b6da0ef68b0e9bf0c7f34a"
+      }
+    },
+    "rows": 3900,
+    "trace_identity_sha256": "330903f3025eda872acf2aaf72582dd508d965a0e06fce7446ebbb88928f4bdc",
+    "trace_shards": 60
+  },
+  "schema_version": 1,
+  "scope": "Offline omission control on an exact disposable copy of archived native benchmark evidence",
+  "source_commit": "27bc1a8132a3b84ab785c0464eaf81211231dd86",
+  "status": "PASS",
+  "verified_archive": {
+    "bytes": 96803793,
+    "files": 562,
+    "index_sha256": "607744ea1d2137454ef8fa0d64224ac0d407a38659d5e2f109f3ce74a041d085"
+  }
+}

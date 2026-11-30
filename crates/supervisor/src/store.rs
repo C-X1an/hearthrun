@@ -1350,6 +1350,13 @@ fn atomic_write_with_directory_sync(
         journal_faults::before_temporary_file_write(&mut file, bytes),
         "cannot write metadata temporary",
     )?;
+    #[cfg(all(test, feature = "native-verification"))]
+    if previous.is_none() && final_name.strip_suffix(".json").is_some_and(valid_id) {
+        operation(
+            journal_faults::before_initial_record_temporary_write(&mut file, bytes),
+            "cannot write metadata temporary",
+        )?;
+    }
     operation(file.write_all(bytes), "cannot write metadata temporary")?;
     #[cfg(all(test, feature = "native-verification"))]
     if final_name == CATALOG_NAME {
@@ -1363,6 +1370,13 @@ fn atomic_write_with_directory_sync(
         journal_faults::before_temporary_file_sync(),
         "cannot sync metadata temporary",
     )?;
+    #[cfg(all(test, feature = "native-verification"))]
+    if previous.is_none() && final_name.strip_suffix(".json").is_some_and(valid_id) {
+        operation(
+            journal_faults::before_initial_record_temporary_sync(),
+            "cannot sync metadata temporary",
+        )?;
+    }
     operation(file.sync_all(), "cannot sync metadata temporary")?;
     owned_regular(&file, uid, limit)?;
     // No destructor removes failed writes. Preserve any partial temporary or
@@ -1385,6 +1399,13 @@ fn atomic_write_with_directory_sync(
             "cannot atomically replace metadata",
         )?;
     } else {
+        #[cfg(all(test, feature = "native-verification"))]
+        if final_name.strip_suffix(".json").is_some_and(valid_id) {
+            operation(
+                journal_faults::before_initial_record_rename(),
+                "cannot publish new metadata without replacement",
+            )?;
+        }
         operation(
             fs::renameat_with(
                 directory,

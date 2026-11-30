@@ -42,6 +42,8 @@ The interval starts immediately before the trusted gate send and ends when the s
 
 The first smoke completed zero rows after rejecting fractional load averages in its internal environment reader. A later full attempt stopped after 650 successful source observations when the mandatory OOM probe timed out. Those 650 observations and 3,250 unrun rows remain a separate incomplete population.
 
+An offline control removed the one slowest measured row from a disposable copy while keeping all 3,900 original attempts. The analyzer rejected the missing sample. Restoring the exact bytes reproduced both derived outputs and the original trace identity. [Captured omission control](verification/benchmark-execution-omission-observed.json)
+
 ## Native cancellation
 
 The completed B-03 campaign verified 3,000 cancellations across five seeds, with 500 observations per workload and concurrency setting. The harness waited for real fixture readiness, then checked launcher reaping, cgroup emptiness, and the terminal record. Output rows also verified bytes written after readiness. [Captured B-03 evidence](verification/benchmark-cancellation-observed.json)

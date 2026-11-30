@@ -1,0 +1,40 @@
+{
+  "criteria": {
+    "AC-001": {
+      "admitted_jobs": 0,
+      "boundary_bytes": 65536,
+      "captures": [
+        {
+          "category": "fixed-receiver-and-daemon",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "ffee058645670fcce2928730776e494b1ff7a1ee2e36e02ecf25165f968eacfd"
+          },
+          "run_id": "20261125T181045-85f8abf61ee2",
+          "source_sha256_after": "42d299200ac026f4e1aa38ea4168fa1e0cbd90f519ed6e54fafa1843597b6da2",
+          "source_sha256_before": "42d299200ac026f4e1aa38ea4168fa1e0cbd90f519ed6e54fafa1843597b6da2",
+          "status": "PASS"
+        }
+      ],
+      "committed_results": 0,
+      "kernel_uid_refusal": "UNAUTHORIZED",
+      "not_run": [
+        "locked size or unknown-field negative control"
+      ],
+      "owned_cgroups_remaining": 0,
+      "status": "PARTIAL",
+      "typed_refusals": {
+        "duplicate_key": "DUPLICATE_KEY",
+        "oversized": "BAD_FRAME",
+        "unknown_field": "UNKNOWN_FIELD",
+        "wrong_version": "UNSUPPORTED_VERSION"
+      }
+    }
+  },
+  "schema_version": 1,
+  "scope": "Historical captured observations for the individually identified source snapshots",
+  "status": "PARTIAL",
+  "task": "T-020"
+}
