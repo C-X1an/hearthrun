@@ -1357,6 +1357,13 @@ fn atomic_write_with_directory_sync(
             "cannot write metadata temporary",
         )?;
     }
+    #[cfg(all(test, feature = "native-verification"))]
+    if final_name == CATALOG_NAME && previous.is_some() {
+        operation(
+            journal_faults::before_catalog_temporary_write(&mut file, bytes),
+            "cannot write metadata temporary",
+        )?;
+    }
     operation(file.write_all(bytes), "cannot write metadata temporary")?;
     #[cfg(all(test, feature = "native-verification"))]
     if final_name == CATALOG_NAME {
@@ -1394,6 +1401,13 @@ fn atomic_write_with_directory_sync(
             journal_faults::before_existing_record_rename(),
             "cannot atomically replace metadata",
         )?;
+        #[cfg(all(test, feature = "native-verification"))]
+        if final_name == CATALOG_NAME && previous.is_some() {
+            operation(
+                journal_faults::before_catalog_replacement_rename(),
+                "cannot atomically replace metadata",
+            )?;
+        }
         operation(
             fs::renameat(directory, temporary.as_str(), directory, final_name),
             "cannot atomically replace metadata",
@@ -1406,6 +1420,13 @@ fn atomic_write_with_directory_sync(
                 "cannot publish new metadata without replacement",
             )?;
         }
+        #[cfg(all(test, feature = "native-verification"))]
+        if final_name == CATALOG_NAME && previous.is_none() {
+            operation(
+                journal_faults::before_fresh_catalog_noreplace_rename(bytes),
+                "cannot publish new metadata without replacement",
+            )?;
+        }
         operation(
             fs::renameat_with(
                 directory,
@@ -1415,6 +1436,13 @@ fn atomic_write_with_directory_sync(
                 RenameFlags::NOREPLACE,
             ),
             "cannot publish new metadata without replacement",
+        )?;
+    }
+    #[cfg(all(test, feature = "native-verification"))]
+    if final_name == CATALOG_NAME && previous.is_none() {
+        operation(
+            journal_faults::before_fresh_catalog_records_directory_sync(bytes),
+            "cannot sync published metadata directory",
         )?;
     }
     operation(sync(directory), "cannot sync published metadata directory")?;

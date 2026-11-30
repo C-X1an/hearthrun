@@ -6094,6 +6094,138 @@
       "status": "PASS"
     },
     {
+      "category": "catalog-persistence-red-write",
+      "duration_seconds": 0.008178125000995351,
+      "end_utc": "2026-11-30T16:19:02.365302+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "2bdc13fd804eb8a345280bdabdc621fc86f7703b0105b7e086df273352b21519",
+        "stdout": "7485f3952209e8e67ce0a246a1ab24cc03474c5539f620b0b527583e790ea1e4"
+      },
+      "run_id": "20261130T161902-086b78b27030",
+      "source_sha256_after": "0e935bdcd0e8716fa0fa284e7a2827761ced49f2242f7e1a620245180bb005ba",
+      "source_sha256_before": "0e935bdcd0e8716fa0fa284e7a2827761ced49f2242f7e1a620245180bb005ba",
+      "start_utc": "2026-11-30T16:19:02.357123+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "catalog-persistence-red-rename",
+      "duration_seconds": 0.006658196001808392,
+      "end_utc": "2026-11-30T16:19:02.380884+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "bcbe794cb5b12eb167d6e117d8b89aa43938dd4180475bf716fe5a2e50c367e1",
+        "stdout": "4d677ad8b278fd10bd6eb3441cf10bb77f355ac718f870e8cdcdd661d12ad946"
+      },
+      "run_id": "20261130T161902-ec90f2818656",
+      "source_sha256_after": "0e935bdcd0e8716fa0fa284e7a2827761ced49f2242f7e1a620245180bb005ba",
+      "source_sha256_before": "0e935bdcd0e8716fa0fa284e7a2827761ced49f2242f7e1a620245180bb005ba",
+      "start_utc": "2026-11-30T16:19:02.374224+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "catalog-persistence-green",
+      "duration_seconds": 0.04946396199738956,
+      "end_utc": "2026-11-30T16:19:09.529260+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "63247463379d0abb3a5b4f344ccad8b980a5e8d3130236395bebe90e81d6bd62"
+      },
+      "run_id": "20261130T161909-6e67ae6031a0",
+      "source_sha256_after": "874313378254c8df223e50cc8da73bd7c339dad53e0e49e9dbc84c79f8e63f02",
+      "source_sha256_before": "874313378254c8df223e50cc8da73bd7c339dad53e0e49e9dbc84c79f8e63f02",
+      "start_utc": "2026-11-30T16:19:09.479789+00:00",
+      "status": "PASS"
+    },
+    {
+      "category": "fresh-catalog-commit-red-noreplace_rename_before_syscall",
+      "duration_seconds": 0.004062890999193769,
+      "end_utc": "2026-11-30T16:29:13.465263+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "52035b6a191edc32d023ffeb0b5957c15ae2f710343515d33323ee3b57e0385e",
+        "stdout": "9911578f75223dc7de8b13a94d984e3e46b3182349b4154243439cb815047e55"
+      },
+      "run_id": "20261130T162913-fbae3d963d05",
+      "source_sha256_after": "573a0e3da6cf2bf4e3649693509f8ffbcf51d1e1481c8c67d512e2ecc0a0d229",
+      "source_sha256_before": "573a0e3da6cf2bf4e3649693509f8ffbcf51d1e1481c8c67d512e2ecc0a0d229",
+      "start_utc": "2026-11-30T16:29:13.461194+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "fresh-catalog-commit-red-records_directory_sync_before_syscall",
+      "duration_seconds": 0.0030089220017543994,
+      "end_utc": "2026-11-30T16:29:13.474846+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 101,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "cd92ff3d40793b4c860fd4a09b75c261745226535c488df99a2ddf7629be8a2b",
+        "stdout": "6b798df70be6c82a64bca76e80cc4ca60d54c27be0de57516e27da2c936f2677"
+      },
+      "run_id": "20261130T162913-1639d19f88b3",
+      "source_sha256_after": "573a0e3da6cf2bf4e3649693509f8ffbcf51d1e1481c8c67d512e2ecc0a0d229",
+      "source_sha256_before": "573a0e3da6cf2bf4e3649693509f8ffbcf51d1e1481c8c67d512e2ecc0a0d229",
+      "start_utc": "2026-11-30T16:29:13.471834+00:00",
+      "status": "FAIL"
+    },
+    {
+      "category": "fresh-catalog-commit-green",
+      "duration_seconds": 0.04038262700123596,
+      "end_utc": "2026-11-30T16:29:22.372170+00:00",
+      "environment": {
+        "kernel": "6.18.58.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "python": "3.14.4",
+        "system": "Linux"
+      },
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "f546d64d13c7d96b18e3ce83d7536d75f17ae2861ff9cd3858ff419536b6bf3f"
+      },
+      "run_id": "20261130T162922-5c229057ea86",
+      "source_sha256_after": "770a2da7c7bfe238ca48744fbff57f28ca97b7ccb5619c32b22074f009269a88",
+      "source_sha256_before": "770a2da7c7bfe238ca48744fbff57f28ca97b7ccb5619c32b22074f009269a88",
+      "start_utc": "2026-11-30T16:29:22.331786+00:00",
+      "status": "PASS"
+    },
+    {
       "cases": [
         {
           "case": "preflight",
