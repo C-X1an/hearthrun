@@ -44,6 +44,99 @@
     },
     "trace_sha256": "52a1c09ec2b3870965eb59c64ae4e1d2cfd5e0c76d8003118e5c036075b50954"
   },
+  "fixed_rust_wave_clock": {
+    "covered_cpus": 20,
+    "input_bytes": 16384,
+    "lost_kernel_samples": 0,
+    "lost_observer_events": 0,
+    "observer_trace_sha256": "19683d0bf6157f0b87839a60e2de4d19cde9a19d136727bb13cd56a5c329e8f8",
+    "replay_capture": {
+      "category": "b02-kernel-wave-verified-replay",
+      "exit_code": 0,
+      "git_commit": "012ebb92ed639d7b21b9f437aa2b6d1d113d7060",
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "ec55bb43ff2a9ef7aeaeb0b60e8c857916580a1f1fcb112999e6fa2e749b2f7b"
+      },
+      "run_id": "20261201T200226-168c1d182444",
+      "source_sha256_after": "5c611d638e1f7ad37a10667690c826ecbec8c01de96469c6c05dd9fe63880c6d",
+      "source_sha256_before": "5c611d638e1f7ad37a10667690c826ecbec8c01de96469c6c05dd9fe63880c6d",
+      "status": "PASS"
+    },
+    "scope": "five approved native Rust aggregation jobs outside the scheduled benchmark populations",
+    "teardown_capture": {
+      "category": "b02-kernel-wave-postcheck",
+      "exit_code": 0,
+      "git_commit": "012ebb92ed639d7b21b9f437aa2b6d1d113d7060",
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "e169054d52793dca6702f66232bb1237473a2e53f8baa92ae06fd16579d75ec2"
+      },
+      "run_id": "20261201T200345-a3aebb7df2c5",
+      "source_sha256_after": "5c611d638e1f7ad37a10667690c826ecbec8c01de96469c6c05dd9fe63880c6d",
+      "source_sha256_before": "5c611d638e1f7ad37a10667690c826ecbec8c01de96469c6c05dd9fe63880c6d",
+      "status": "PASS"
+    },
+    "transport_capture": {
+      "category": "b02-kernel-wave-smoke",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "18e19783bb39a2c2f6b8bc316168539bb44e2204a301b115988f0dd226efd30d"
+      },
+      "run_id": "20261201T200203-03e5238c3062",
+      "source_sha256_after": "5c611d638e1f7ad37a10667690c826ecbec8c01de96469c6c05dd9fe63880c6d",
+      "source_sha256_before": "5c611d638e1f7ad37a10667690c826ecbec8c01de96469c6c05dd9fe63880c6d",
+      "status": "PASS"
+    },
+    "waves": [
+      {
+        "observed_peak_overlap": 1,
+        "samples": [
+          {
+            "kernel_execution_ns": 144037,
+            "wait4_max_rss_bytes": 950272,
+            "wait4_system_cpu_us": 0,
+            "wait4_user_cpu_us": 934
+          }
+        ],
+        "scope_exit_samples": 3,
+        "submitted_width": 1
+      },
+      {
+        "observed_peak_overlap": 1,
+        "samples": [
+          {
+            "kernel_execution_ns": 121478,
+            "wait4_max_rss_bytes": 1110016,
+            "wait4_system_cpu_us": 0,
+            "wait4_user_cpu_us": 882
+          },
+          {
+            "kernel_execution_ns": 111797,
+            "wait4_max_rss_bytes": 954368,
+            "wait4_system_cpu_us": 0,
+            "wait4_user_cpu_us": 2636
+          },
+          {
+            "kernel_execution_ns": 92071,
+            "wait4_max_rss_bytes": 950272,
+            "wait4_system_cpu_us": 0,
+            "wait4_user_cpu_us": 829
+          },
+          {
+            "kernel_execution_ns": 114117,
+            "wait4_max_rss_bytes": 954368,
+            "wait4_system_cpu_us": 0,
+            "wait4_user_cpu_us": 861
+          }
+        ],
+        "scope_exit_samples": 12,
+        "submitted_width": 4
+      }
+    ]
+  },
   "guest_rusage_lifecycle_cases": {
     "capture": {
       "category": "rusage-benign-fixed-cases-r2",
@@ -220,7 +313,7 @@
     "Stable-host confirmation and remaining locked benchmark coverage",
     "Ownership and cause of the measured anonymous residency growth in B-06"
   ],
-  "schema_version": 5,
+  "schema_version": 6,
   "scope": "Index of separately captured benchmark populations and an offline analyzer control",
   "status": "PARTIAL",
   "task": "T-080",

@@ -54,6 +54,8 @@ Three additional fixed native cases observed a selected exit 23, a selected SIGI
 
 A separate approved native summary measured 71,086 ns from Linux `sched_process_exec` to its matched `sched_process_exit` on `CLOCK_MONOTONIC`. The cgroup-scoped collector covered all 20 online CPUs and recorded one exec, three scope exits and zero losses. The durable result verified count 4 and sum 16, and teardown found an empty job cgroup. This is one fixed summary observation. Scheduled B-02 Rust aggregation timing and per-process accounting remain open. [Captured clock evidence](verification/tasks/T-080.json)
 
+A separate native Rust smoke verified five results on the same seeded 16 KiB input, with one request in the first collector window and four in the second. The five matched kernel execution intervals ranged from 92,071 to 144,037 ns. Each job also had authenticated selected-child `wait4` counters. Both windows captured all 20 online CPUs with zero losses, and teardown found no owned job groups. The observed peak execution overlap was one in each window. These fixed observations sit outside the scheduled populations. [Captured Rust wave evidence](verification/tasks/T-080.json)
+
 ## Native cancellation
 
 The completed B-03 campaign verified 3,000 cancellations across five seeds, with 500 observations per workload and concurrency setting. The harness waited for real fixture readiness, then checked launcher reaping, cgroup emptiness, and the terminal record. Output rows also verified bytes written after readiness. [Captured B-03 evidence](verification/benchmark-cancellation-observed.json)
