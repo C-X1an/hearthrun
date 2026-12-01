@@ -1364,6 +1364,13 @@ fn atomic_write_with_directory_sync(
             "cannot write metadata temporary",
         )?;
     }
+    #[cfg(all(test, feature = "native-verification"))]
+    if final_name == INSTANCE_NAME && previous.is_none() {
+        operation(
+            journal_faults::before_fresh_instance_temporary_write(directory, &mut file, bytes),
+            "cannot write metadata temporary",
+        )?;
+    }
     operation(file.write_all(bytes), "cannot write metadata temporary")?;
     #[cfg(all(test, feature = "native-verification"))]
     if final_name == CATALOG_NAME {
@@ -1381,6 +1388,13 @@ fn atomic_write_with_directory_sync(
     if previous.is_none() && final_name.strip_suffix(".json").is_some_and(valid_id) {
         operation(
             journal_faults::before_initial_record_temporary_sync(),
+            "cannot sync metadata temporary",
+        )?;
+    }
+    #[cfg(all(test, feature = "native-verification"))]
+    if final_name == INSTANCE_NAME && previous.is_none() {
+        operation(
+            journal_faults::before_fresh_instance_temporary_sync(directory, &file, bytes),
             "cannot sync metadata temporary",
         )?;
     }
@@ -1427,6 +1441,13 @@ fn atomic_write_with_directory_sync(
                 "cannot publish new metadata without replacement",
             )?;
         }
+        #[cfg(all(test, feature = "native-verification"))]
+        if final_name == INSTANCE_NAME && previous.is_none() {
+            operation(
+                journal_faults::before_fresh_instance_noreplace_rename(directory, &file, bytes),
+                "cannot publish new metadata without replacement",
+            )?;
+        }
         operation(
             fs::renameat_with(
                 directory,
@@ -1442,6 +1463,13 @@ fn atomic_write_with_directory_sync(
     if final_name == CATALOG_NAME && previous.is_none() {
         operation(
             journal_faults::before_fresh_catalog_records_directory_sync(bytes),
+            "cannot sync published metadata directory",
+        )?;
+    }
+    #[cfg(all(test, feature = "native-verification"))]
+    if final_name == INSTANCE_NAME && previous.is_none() {
+        operation(
+            journal_faults::before_fresh_instance_root_directory_sync(directory, &file, bytes),
             "cannot sync published metadata directory",
         )?;
     }

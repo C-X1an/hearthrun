@@ -2835,3 +2835,814 @@ fn observe_fresh_catalog_commit_error(point: FreshCatalogCommitFault) {
     };
     println!("fresh_catalog_commit fault={} modeled_errno=EIO temporary_file_sync=real catalog_rename={} retained_bytes=69 catalog_name={} temporary_name={} initial_store_returned=false admission_attempts=0 result_receipts=0 instance_name=absent lock_records_retained=owned_byte_inode_preserved startup_refusal=MissingData final_startup_resync_calls=0 scheduler_refusal=StoreError_MissingData scratch=absent results=absent doctor=not_reached guest_executions_credited=0", point.label(), rename, catalog_name, temporary_name);
 }
+
+// Fresh instance front half only. The Store seams require INSTANCE_NAME with
+// no previous identity; catalog publication has already completed normally.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum FreshInstanceFrontFault {
+    TemporaryWrite,
+    TemporarySync,
+}
+
+impl FreshInstanceFrontFault {
+    fn label(self) -> &'static str {
+        match self {
+            Self::TemporaryWrite => "temporary_write_after_8_byte_prefix",
+            Self::TemporarySync => "temporary_file_sync_before_syscall",
+        }
+    }
+
+    fn diagnostic(self) -> &'static str {
+        match self {
+            Self::TemporaryWrite => "cannot write metadata temporary",
+            Self::TemporarySync => "cannot sync metadata temporary",
+        }
+    }
+}
+
+type FreshInstanceFrontIdentity = (u64, u64, u32, u32, u64, u64);
+
+struct FreshInstanceFrontObservation {
+    root: FreshInstanceFrontIdentity,
+    records: FreshInstanceFrontIdentity,
+    catalog: FreshInstanceFrontIdentity,
+    temporary: FreshInstanceFrontIdentity,
+    catalog_bytes: Vec<u8>,
+}
+
+thread_local! {
+    static FRESH_INSTANCE_FRONT_FAILURE: Cell<Option<FreshInstanceFrontFault>> = const { Cell::new(None) };
+    static FRESH_INSTANCE_FRONT_OBSERVATION: std::cell::RefCell<Option<FreshInstanceFrontObservation>> = const { std::cell::RefCell::new(None) };
+}
+
+fn fresh_instance_front_descriptor(
+    fd: &impl rustix::fd::AsFd,
+    directory: bool,
+) -> FreshInstanceFrontIdentity {
+    let info = fs::fstat(fd).unwrap();
+    assert_eq!(info.st_uid, rustix::process::geteuid().as_raw());
+    if directory {
+        assert_eq!(FileType::from_raw_mode(info.st_mode), FileType::Directory);
+        assert_eq!(info.st_mode & 0o7777, 0o700);
+    } else {
+        assert_eq!(FileType::from_raw_mode(info.st_mode), FileType::RegularFile);
+        assert_eq!(info.st_nlink, 1);
+        assert_eq!(info.st_mode & 0o7777, 0o600);
+    }
+    assert!(info.st_size >= 0);
+    (
+        info.st_dev,
+        info.st_ino,
+        info.st_uid,
+        info.st_mode,
+        info.st_nlink,
+        info.st_size as u64,
+    )
+}
+
+fn observe_fresh_instance_front_seam(directory: &OwnedFd, file: &File, bytes: &[u8]) {
+    let uid = rustix::process::geteuid().as_raw();
+    let records = open_directory(directory, RECORDS_NAME, uid).unwrap();
+    let (catalog_bytes, catalog_stat) =
+        read_owned_file(&records, CATALOG_NAME, MAX_CATALOG_BYTES, uid).unwrap();
+    let instance = fresh_catalog_front_empty_document(&catalog_bytes);
+    assert_eq!(catalog_bytes.len(), 69);
+    assert_eq!(instance.len(), 32);
+    assert!(instance
+        .bytes()
+        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')));
+    // Independent exact instance byte oracle; never use Instance's encoder.
+    assert_eq!(
+        bytes,
+        format!("{{\"v\":1,\"instance_id\":\"{instance}\"}}").as_bytes()
+    );
+    assert_eq!(bytes.len(), 56);
+    assert!(!exists(directory, INSTANCE_NAME).unwrap());
+    let observed = FreshInstanceFrontObservation {
+        root: fresh_instance_front_descriptor(directory, true),
+        records: fresh_instance_front_descriptor(&records, true),
+        catalog: (
+            catalog_stat.st_dev,
+            catalog_stat.st_ino,
+            catalog_stat.st_uid,
+            catalog_stat.st_mode,
+            catalog_stat.st_nlink,
+            catalog_stat.st_size as u64,
+        ),
+        temporary: fresh_instance_front_descriptor(file, false),
+        catalog_bytes,
+    };
+    FRESH_INSTANCE_FRONT_OBSERVATION.with(|seen| {
+        assert!(seen.borrow_mut().replace(observed).is_none());
+    });
+}
+
+pub(super) fn before_fresh_instance_temporary_write(
+    directory: &OwnedFd,
+    file: &mut File,
+    bytes: &[u8],
+) -> io::Result<()> {
+    if FRESH_INSTANCE_FRONT_FAILURE
+        .with(|pending| pending.get() == Some(FreshInstanceFrontFault::TemporaryWrite))
+    {
+        // Eight actual bytes, then modeled EIO. No complete write, file sync,
+        // instance rename or root directory sync follows this error.
+        assert!(bytes.len() > 8);
+        file.write_all(&bytes[..8])?;
+        observe_fresh_instance_front_seam(directory, file, bytes);
+        FRESH_INSTANCE_FRONT_FAILURE.with(|pending| pending.set(None));
+        Err(io::Error::from_raw_os_error(libc::EIO))
+    } else {
+        Ok(())
+    }
+}
+
+pub(super) fn before_fresh_instance_temporary_sync(
+    directory: &OwnedFd,
+    file: &File,
+    bytes: &[u8],
+) -> io::Result<()> {
+    if FRESH_INSTANCE_FRONT_FAILURE
+        .with(|pending| pending.get() == Some(FreshInstanceFrontFault::TemporarySync))
+    {
+        // The real complete write has finished; model EIO before file fsync.
+        observe_fresh_instance_front_seam(directory, file, bytes);
+        FRESH_INSTANCE_FRONT_FAILURE.with(|pending| pending.set(None));
+        Err(io::Error::from_raw_os_error(libc::EIO))
+    } else {
+        Ok(())
+    }
+}
+
+struct FreshInstanceFrontFailure;
+
+impl FreshInstanceFrontFailure {
+    fn arm(point: FreshInstanceFrontFault) -> Self {
+        assert!(!FAIL_NEXT_TEMPORARY_SYNC.with(Cell::get));
+        assert!(TERMINAL_METADATA_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(!FAIL_NEXT_CATALOG_TEMPORARY_SYNC.with(Cell::get));
+        assert!(!FAIL_NEXT_INITIAL_RECORD_RENAME.with(Cell::get));
+        assert!(INITIAL_RECORD_PERSISTENCE_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(CATALOG_WRITE_RENAME_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(FRESH_CATALOG_COMMIT_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(FRESH_INSTANCE_FRONT_OBSERVATION.with(|seen| seen.borrow().is_none()));
+        assert!(FRESH_INSTANCE_FRONT_FAILURE
+            .with(|pending| pending.replace(Some(point)))
+            .is_none());
+        Self
+    }
+
+    fn pending(&self) -> bool {
+        FRESH_INSTANCE_FRONT_FAILURE.with(|pending| pending.get().is_some())
+    }
+}
+
+impl Drop for FreshInstanceFrontFailure {
+    fn drop(&mut self) {
+        FRESH_INSTANCE_FRONT_FAILURE.with(|pending| pending.set(None));
+    }
+}
+
+fn fresh_instance_front_new_state(label: &str) -> PathBuf {
+    let root = PathBuf::from(
+        std::env::var_os("HEARTHRUN_ARTIFACT_TEST_ROOT")
+            .expect("set HEARTHRUN_ARTIFACT_TEST_ROOT to the dedicated capped tmpfs"),
+    );
+    assert!(root.is_absolute() && root.canonicalize().unwrap() == root);
+    let uid = rustix::process::geteuid().as_raw();
+    let mount = open_root(&root, uid).unwrap();
+    let space = fs::fstatvfs(&mount).unwrap();
+    assert_ne!(uid, 0);
+    assert_eq!(fs::fstatfs(&mount).unwrap().f_type as u64, 0x0102_1994);
+    assert!((1..=128 * 1024 * 1024).contains(&(space.f_blocks * space.f_frsize)));
+    assert!(!FAIL_NEXT_TEMPORARY_SYNC.with(Cell::get));
+    assert!(TERMINAL_METADATA_FAILURE.with(|pending| pending.get().is_none()));
+    assert!(!FAIL_NEXT_CATALOG_TEMPORARY_SYNC.with(Cell::get));
+    assert!(!FAIL_NEXT_INITIAL_RECORD_RENAME.with(Cell::get));
+    assert!(INITIAL_RECORD_PERSISTENCE_FAILURE.with(|pending| pending.get().is_none()));
+    assert!(CATALOG_WRITE_RENAME_FAILURE.with(|pending| pending.get().is_none()));
+    assert!(FRESH_CATALOG_COMMIT_FAILURE.with(|pending| pending.get().is_none()));
+    assert!(FRESH_INSTANCE_FRONT_FAILURE.with(|pending| pending.get().is_none()));
+    assert!(FRESH_INSTANCE_FRONT_OBSERVATION.with(|seen| seen.borrow().is_none()));
+    let state = root.join(format!(
+        "fresh-instance-front-{label}-{}",
+        random_id().unwrap()
+    ));
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&state)
+        .unwrap();
+    fresh_catalog_front_owned(&state, true);
+    assert!(fresh_catalog_front_names(&state).is_empty());
+    state
+}
+
+#[test]
+fn fresh_instance_front_temporary_write_eio_preserves_prefix_and_refuses_startup() {
+    observe_fresh_instance_front_error(FreshInstanceFrontFault::TemporaryWrite);
+}
+
+#[test]
+fn fresh_instance_front_temporary_sync_eio_preserves_document_and_refuses_startup() {
+    observe_fresh_instance_front_error(FreshInstanceFrontFault::TemporarySync);
+}
+
+fn observe_fresh_instance_front_error(point: FreshInstanceFrontFault) {
+    use crate::scheduler::{Config, Scheduler};
+
+    let state = fresh_instance_front_new_state(point.label());
+    let root_before = fresh_catalog_front_owned(&state, true);
+    println!("fresh_instance_front preflight point={} state=empty startup_attempts=0 admission_attempts=0 result_receipts=0 guest_executions_credited=0", point.label());
+    let fault = FreshInstanceFrontFailure::arm(point);
+    let outcome = Store::open(&state);
+    let pending = fault.pending();
+    drop(fault);
+    assert!(
+        !pending,
+        "actual fresh instance front-half seam was not reached"
+    );
+    let observed = FRESH_INSTANCE_FRONT_OBSERVATION
+        .with(|seen| seen.borrow_mut().take())
+        .expect("fresh instance seam did not record owned descriptors");
+    let error = outcome
+        .err()
+        .expect("failed fresh instance front operation returned a Store");
+    assert_eq!(error.kind, ErrorKind::IoUncertain);
+    assert_eq!(error.message, point.diagnostic());
+    assert_eq!(
+        error.io_error().and_then(io::Error::raw_os_error),
+        Some(libc::EIO)
+    );
+
+    let records = state.join(RECORDS_NAME);
+    let lock = state.join(LOCK_NAME);
+    let catalog = records.join(CATALOG_NAME);
+    let names = fresh_catalog_front_names(&state);
+    assert_eq!(names.len(), 3);
+    assert_eq!(&names[1..], [RECORDS_NAME, LOCK_NAME]);
+    let temporary_id = names[0]
+        .strip_prefix(".tmp-")
+        .and_then(|name| name.strip_suffix(".json"))
+        .expect("instance error did not retain a root temporary");
+    assert_eq!(temporary_id.len(), 32);
+    assert!(temporary_id
+        .bytes()
+        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')));
+    let temporary = state.join(&names[0]);
+    assert_eq!(fresh_catalog_front_names(&records), [CATALOG_NAME]);
+    let paths = [&state, &lock, &records, &catalog, &temporary];
+    let identities =
+        paths.map(|path| fresh_catalog_front_owned(path, path == &state || path == &records));
+    assert_eq!(identities[0], observed.root);
+    assert_eq!(identities[2], observed.records);
+    assert_eq!(identities[3], observed.catalog);
+    assert_eq!(identities[4], observed.temporary);
+    assert_eq!(
+        (identities[0].0, identities[0].1),
+        (root_before.0, root_before.1)
+    );
+    let lock_bytes = std::fs::read(&lock).unwrap();
+    assert!(lock_bytes.is_empty());
+    let catalog_bytes = std::fs::read(&catalog).unwrap();
+    assert_eq!(catalog_bytes, observed.catalog_bytes);
+    let instance_id = fresh_catalog_front_empty_document(&catalog_bytes);
+    let uncertain_bytes = std::fs::read(&temporary).unwrap();
+    match point {
+        FreshInstanceFrontFault::TemporaryWrite => {
+            assert_eq!(uncertain_bytes.as_slice(), b"{\"v\":1,\"");
+            assert_eq!(uncertain_bytes.len(), 8);
+            assert!(serde_json::from_slice::<serde_json::Value>(&uncertain_bytes).is_err());
+        }
+        FreshInstanceFrontFault::TemporarySync => {
+            assert_eq!(uncertain_bytes.len(), 56);
+            assert_eq!(
+                uncertain_bytes,
+                format!("{{\"v\":1,\"instance_id\":\"{instance_id}\"}}").as_bytes()
+            );
+        }
+    }
+    let assert_preserved = || {
+        assert_eq!(fresh_catalog_front_names(&state), names);
+        assert_eq!(fresh_catalog_front_names(&records), [CATALOG_NAME]);
+        for (path, identity) in paths.into_iter().zip(identities) {
+            assert_eq!(
+                fresh_catalog_front_owned(path, path == &state || path == &records),
+                identity
+            );
+        }
+        assert_eq!(std::fs::read(&lock).unwrap(), lock_bytes);
+        assert_eq!(std::fs::read(&catalog).unwrap(), catalog_bytes);
+        assert_eq!(std::fs::read(&temporary).unwrap(), uncertain_bytes);
+        for absent in [
+            "instance.json",
+            "results",
+            "scratch",
+            "never-launcher",
+            "never-doctor",
+        ] {
+            fresh_catalog_front_assert_missing(&state.join(absent));
+        }
+    };
+    assert_preserved();
+
+    // Missing instance + present records refuses before inventory and the final
+    // ordered records/root startup resync, even with a valid named catalog.
+    let mut resync_calls = 0;
+    let refused = Store::open_with_directory_sync(&state, |_| {
+        resync_calls += 1;
+        panic!("final startup resync preceded missing-instance refusal")
+    })
+    .err()
+    .expect("fresh partial instance initialization was accepted on reopen");
+    assert_eq!(resync_calls, 0);
+    assert_eq!(refused.kind, ErrorKind::MissingData);
+    assert_eq!(
+        refused.message,
+        "instance or records directory is missing; refusing reinitialization"
+    );
+    assert!(refused.io_error().is_none());
+    assert_preserved();
+    let refused = Scheduler::open(Config {
+        state: state.clone(),
+        root: None,
+        launcher: state.join("never-launcher"),
+        doctor: state.join("never-doctor"),
+    })
+    .err()
+    .expect("Scheduler accepted fresh partial instance initialization");
+    let refused = refused
+        .downcast_ref::<StoreError>()
+        .expect("Store refusal did not precede scratch/doctor/recovery");
+    assert_eq!(refused.kind, ErrorKind::MissingData);
+    assert_eq!(
+        refused.message,
+        "instance or records directory is missing; refusing reinitialization"
+    );
+    assert!(refused.io_error().is_none());
+    assert_preserved();
+    println!("fresh_instance_front fault={} modeled_errno=EIO catalog_write_sync_noreplace_records_sync=real catalog=exact_69_byte_empty_document temporary_bytes={} initial_store_returned=false admission_attempts=0 result_receipts=0 instance_name=absent lock_records_catalog_temp=owned_byte_inode_preserved startup_refusal=MissingData final_startup_resync_calls=0 scheduler_refusal=StoreError_MissingData scratch=absent results=absent doctor=not_reached guest_executions_credited=0", point.label(), uncertain_bytes.len());
+}
+
+#[test]
+fn fresh_instance_front_success_control_opens_empty_store_and_resyncs_on_reopen() {
+    let state = fresh_instance_front_new_state("success-control");
+    let store = Store::open(&state).unwrap();
+    assert!(!store.is_frozen());
+    assert!(store.records().unwrap().is_empty());
+    let submission = Submission {
+        request_id: "1".repeat(32),
+        profile_id: "example".into(),
+        stage_id: "3".repeat(32),
+        argv: vec!["empty".into()],
+        wall_ms: 1000,
+    };
+    assert_eq!(store.lookup_request(&submission).unwrap(), None);
+    let records = state.join(RECORDS_NAME);
+    let lock = state.join(LOCK_NAME);
+    let instance = state.join(INSTANCE_NAME);
+    let catalog = records.join(CATALOG_NAME);
+    assert_eq!(
+        fresh_catalog_front_names(&state),
+        [INSTANCE_NAME, RECORDS_NAME, LOCK_NAME]
+    );
+    assert_eq!(fresh_catalog_front_names(&records), [CATALOG_NAME]);
+    let paths = [&state, &lock, &records, &instance, &catalog];
+    let identities =
+        paths.map(|path| fresh_catalog_front_owned(path, path == &state || path == &records));
+    let lock_bytes = std::fs::read(&lock).unwrap();
+    let catalog_bytes = std::fs::read(&catalog).unwrap();
+    let instance_bytes = std::fs::read(&instance).unwrap();
+    assert!(lock_bytes.is_empty());
+    let instance_id = fresh_catalog_front_empty_document(&catalog_bytes);
+    assert_eq!(instance_id, store.instance_id());
+    assert_eq!(
+        instance_bytes,
+        format!("{{\"v\":1,\"instance_id\":\"{instance_id}\"}}").as_bytes()
+    );
+    drop(store);
+    let mut resync_calls = 0;
+    let store = Store::open_with_directory_sync(&state, |fd| {
+        let observed = fs::fstat(fd).unwrap();
+        let expected = [identities[2], identities[0]][resync_calls];
+        assert_eq!((observed.st_dev, observed.st_ino), (expected.0, expected.1));
+        resync_calls += 1;
+        fs::fsync(fd)
+    })
+    .unwrap();
+    assert_eq!(resync_calls, 2);
+    assert_eq!(store.instance_id(), instance_id);
+    assert!(!store.is_frozen());
+    assert!(store.records().unwrap().is_empty());
+    assert_eq!(store.lookup_request(&submission).unwrap(), None);
+    assert_eq!(
+        fresh_catalog_front_names(&state),
+        [INSTANCE_NAME, RECORDS_NAME, LOCK_NAME]
+    );
+    assert_eq!(fresh_catalog_front_names(&records), [CATALOG_NAME]);
+    for (path, identity) in paths.into_iter().zip(identities) {
+        assert_eq!(
+            fresh_catalog_front_owned(path, path == &state || path == &records),
+            identity
+        );
+    }
+    assert_eq!(std::fs::read(&lock).unwrap(), lock_bytes);
+    assert_eq!(std::fs::read(&catalog).unwrap(), catalog_bytes);
+    assert_eq!(std::fs::read(&instance).unwrap(), instance_bytes);
+    for absent in ["results", "scratch", "never-launcher", "never-doctor"] {
+        fresh_catalog_front_assert_missing(&state.join(absent));
+    }
+    println!("fresh_instance_front success_control fresh_store_returned=true reopen_store_returned=true catalog=exact_empty_document instance=exact_same_id records=empty retry=absent final_startup_resync_calls=2 metadata_temporary=absent admission_attempts=0 result_receipts=0 guest_executions_credited=0");
+}
+
+// Fresh instance commit half only: real file write/fsync and validation have
+// completed. The first empty catalog was published and synced normally.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum FreshInstanceCommitFault {
+    NoReplaceRename,
+    RootDirectorySync,
+}
+
+impl FreshInstanceCommitFault {
+    fn label(self) -> &'static str {
+        match self {
+            Self::NoReplaceRename => "noreplace_rename_before_syscall",
+            Self::RootDirectorySync => "root_directory_sync_before_syscall",
+        }
+    }
+
+    fn diagnostic(self) -> &'static str {
+        match self {
+            Self::NoReplaceRename => "cannot publish new metadata without replacement",
+            Self::RootDirectorySync => "cannot sync published metadata directory",
+        }
+    }
+}
+
+struct FreshInstanceCommitObservation {
+    root: FreshInstanceFrontIdentity,
+    records: FreshInstanceFrontIdentity,
+    catalog: FreshInstanceFrontIdentity,
+    instance: FreshInstanceFrontIdentity,
+    catalog_bytes: Vec<u8>,
+}
+
+thread_local! {
+    static FRESH_INSTANCE_COMMIT_FAILURE: Cell<Option<FreshInstanceCommitFault>> = const { Cell::new(None) };
+    static FRESH_INSTANCE_COMMIT_OBSERVATION: std::cell::RefCell<Option<FreshInstanceCommitObservation>> = const { std::cell::RefCell::new(None) };
+}
+
+fn before_fresh_instance_commit(
+    point: FreshInstanceCommitFault,
+    directory: &OwnedFd,
+    file: &File,
+    bytes: &[u8],
+) -> io::Result<()> {
+    if !FRESH_INSTANCE_COMMIT_FAILURE.with(|pending| pending.get() == Some(point)) {
+        return Ok(());
+    }
+    let uid = rustix::process::geteuid().as_raw();
+    let records = open_directory(directory, RECORDS_NAME, uid).unwrap();
+    let (catalog_bytes, catalog_stat) =
+        read_owned_file(&records, CATALOG_NAME, MAX_CATALOG_BYTES, uid).unwrap();
+    let instance_id = fresh_catalog_front_empty_document(&catalog_bytes);
+    assert_eq!(catalog_bytes.len(), 69);
+    assert_eq!(instance_id.len(), 32);
+    assert!(instance_id
+        .bytes()
+        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')));
+    // Independent exact-byte oracle; never call the production Instance encoder.
+    assert_eq!(
+        bytes,
+        format!("{{\"v\":1,\"instance_id\":\"{instance_id}\"}}").as_bytes()
+    );
+    assert_eq!(bytes.len(), 56);
+    let instance = fresh_instance_front_descriptor(file, false);
+    assert_eq!(instance.5, 56);
+    match point {
+        FreshInstanceCommitFault::NoReplaceRename => {
+            assert!(!exists(directory, INSTANCE_NAME).unwrap());
+        }
+        FreshInstanceCommitFault::RootDirectorySync => {
+            let (named_bytes, named) =
+                read_owned_file(directory, INSTANCE_NAME, MAX_INSTANCE_BYTES, uid).unwrap();
+            assert_eq!(named_bytes, bytes);
+            assert_eq!(
+                (
+                    named.st_dev,
+                    named.st_ino,
+                    named.st_uid,
+                    named.st_mode,
+                    named.st_nlink,
+                    named.st_size as u64
+                ),
+                instance
+            );
+        }
+    }
+    let observed = FreshInstanceCommitObservation {
+        root: fresh_instance_front_descriptor(directory, true),
+        records: fresh_instance_front_descriptor(&records, true),
+        catalog: (
+            catalog_stat.st_dev,
+            catalog_stat.st_ino,
+            catalog_stat.st_uid,
+            catalog_stat.st_mode,
+            catalog_stat.st_nlink,
+            catalog_stat.st_size as u64,
+        ),
+        instance,
+        catalog_bytes,
+    };
+    FRESH_INSTANCE_COMMIT_OBSERVATION.with(|seen| {
+        assert!(seen.borrow_mut().replace(observed).is_none());
+    });
+    FRESH_INSTANCE_COMMIT_FAILURE.with(|pending| pending.set(None));
+    Err(io::Error::from_raw_os_error(libc::EIO))
+}
+
+pub(super) fn before_fresh_instance_noreplace_rename(
+    directory: &OwnedFd,
+    file: &File,
+    bytes: &[u8],
+) -> io::Result<()> {
+    before_fresh_instance_commit(
+        FreshInstanceCommitFault::NoReplaceRename,
+        directory,
+        file,
+        bytes,
+    )
+}
+
+pub(super) fn before_fresh_instance_root_directory_sync(
+    directory: &OwnedFd,
+    file: &File,
+    bytes: &[u8],
+) -> io::Result<()> {
+    before_fresh_instance_commit(
+        FreshInstanceCommitFault::RootDirectorySync,
+        directory,
+        file,
+        bytes,
+    )
+}
+
+struct FreshInstanceCommitFailure;
+
+impl FreshInstanceCommitFailure {
+    fn arm(point: FreshInstanceCommitFault) -> Self {
+        assert!(!FAIL_NEXT_TEMPORARY_SYNC.with(Cell::get));
+        assert!(TERMINAL_METADATA_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(!FAIL_NEXT_CATALOG_TEMPORARY_SYNC.with(Cell::get));
+        assert!(!FAIL_NEXT_INITIAL_RECORD_RENAME.with(Cell::get));
+        assert!(INITIAL_RECORD_PERSISTENCE_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(CATALOG_WRITE_RENAME_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(FRESH_CATALOG_COMMIT_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(FRESH_INSTANCE_FRONT_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(FRESH_INSTANCE_FRONT_OBSERVATION.with(|seen| seen.borrow().is_none()));
+        assert!(FRESH_INSTANCE_COMMIT_OBSERVATION.with(|seen| seen.borrow().is_none()));
+        assert!(FRESH_INSTANCE_COMMIT_FAILURE
+            .with(|pending| pending.replace(Some(point)))
+            .is_none());
+        Self
+    }
+
+    fn pending(&self) -> bool {
+        FRESH_INSTANCE_COMMIT_FAILURE.with(|pending| pending.get().is_some())
+    }
+}
+
+impl Drop for FreshInstanceCommitFailure {
+    fn drop(&mut self) {
+        FRESH_INSTANCE_COMMIT_FAILURE.with(|pending| pending.set(None));
+        FRESH_INSTANCE_COMMIT_OBSERVATION.with(|seen| seen.borrow_mut().take());
+    }
+}
+
+fn fresh_instance_commit_new_state(label: &str) -> PathBuf {
+    let root = PathBuf::from(
+        std::env::var_os("HEARTHRUN_ARTIFACT_TEST_ROOT")
+            .expect("set HEARTHRUN_ARTIFACT_TEST_ROOT to the dedicated capped tmpfs"),
+    );
+    assert!(root.is_absolute() && root.canonicalize().unwrap() == root);
+    let uid = rustix::process::geteuid().as_raw();
+    let mount = open_root(&root, uid).unwrap();
+    let space = fs::fstatvfs(&mount).unwrap();
+    assert_ne!(uid, 0);
+    assert_eq!(fs::fstatfs(&mount).unwrap().f_type as u64, 0x0102_1994);
+    assert!((1..=128 * 1024 * 1024).contains(&(space.f_blocks * space.f_frsize)));
+    assert!(FRESH_INSTANCE_COMMIT_FAILURE.with(|pending| pending.get().is_none()));
+    assert!(FRESH_INSTANCE_COMMIT_OBSERVATION.with(|seen| seen.borrow().is_none()));
+    let state = root.join(format!(
+        "fresh-instance-commit-{label}-{}",
+        random_id().unwrap()
+    ));
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&state)
+        .unwrap();
+    fresh_catalog_front_owned(&state, true);
+    assert!(fresh_catalog_front_names(&state).is_empty());
+    state
+}
+
+#[test]
+fn fresh_instance_commit_noreplace_rename_eio_preserves_synced_temporary_and_refuses_startup() {
+    observe_fresh_instance_commit_error(FreshInstanceCommitFault::NoReplaceRename);
+}
+
+#[test]
+fn fresh_instance_commit_root_sync_eio_preserves_named_instance_and_requires_startup_resync() {
+    observe_fresh_instance_commit_error(FreshInstanceCommitFault::RootDirectorySync);
+}
+
+fn observe_fresh_instance_commit_error(point: FreshInstanceCommitFault) {
+    let state = fresh_instance_commit_new_state(point.label());
+    let root_before = fresh_catalog_front_owned(&state, true);
+    println!("fresh_instance_commit preflight point={} state=empty startup_attempts=0 admission_attempts=0 result_receipts=0 guest_executions_credited=0", point.label());
+    let fault = FreshInstanceCommitFailure::arm(point);
+    let outcome = Store::open(&state);
+    let pending = fault.pending();
+    assert!(
+        !pending,
+        "actual fresh instance commit seam was not reached"
+    );
+    let observed = FRESH_INSTANCE_COMMIT_OBSERVATION
+        .with(|seen| seen.borrow_mut().take())
+        .expect("fresh instance commit seam did not record owned descriptors");
+    drop(fault);
+    let error = outcome
+        .err()
+        .expect("failed fresh instance commit returned a Store");
+    assert_eq!(error.kind, ErrorKind::IoUncertain);
+    assert_eq!(error.message, point.diagnostic());
+    assert_eq!(
+        error.io_error().and_then(io::Error::raw_os_error),
+        Some(libc::EIO)
+    );
+
+    let records = state.join(RECORDS_NAME);
+    let lock = state.join(LOCK_NAME);
+    let catalog = records.join(CATALOG_NAME);
+    let names = fresh_catalog_front_names(&state);
+    assert_eq!(names.len(), 3);
+    let retained = match point {
+        FreshInstanceCommitFault::NoReplaceRename => {
+            assert_eq!(&names[1..], [RECORDS_NAME, LOCK_NAME]);
+            let id = names[0]
+                .strip_prefix(".tmp-")
+                .and_then(|name| name.strip_suffix(".json"))
+                .expect("rename failure did not retain root temporary");
+            assert_eq!(id.len(), 32);
+            assert!(id
+                .bytes()
+                .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')));
+            fresh_catalog_front_assert_missing(&state.join(INSTANCE_NAME));
+            state.join(&names[0])
+        }
+        FreshInstanceCommitFault::RootDirectorySync => {
+            assert_eq!(names, [INSTANCE_NAME, RECORDS_NAME, LOCK_NAME]);
+            state.join(INSTANCE_NAME)
+        }
+    };
+    assert_eq!(fresh_catalog_front_names(&records), [CATALOG_NAME]);
+    let paths = [&state, &lock, &records, &catalog, &retained];
+    let identities =
+        paths.map(|path| fresh_catalog_front_owned(path, path == &state || path == &records));
+    assert_eq!(identities[0], observed.root);
+    assert_eq!(identities[2], observed.records);
+    assert_eq!(identities[3], observed.catalog);
+    assert_eq!(identities[4], observed.instance);
+    assert_eq!(
+        (identities[0].0, identities[0].1),
+        (root_before.0, root_before.1)
+    );
+    let lock_bytes = std::fs::read(&lock).unwrap();
+    assert!(lock_bytes.is_empty());
+    let catalog_bytes = std::fs::read(&catalog).unwrap();
+    assert_eq!(catalog_bytes, observed.catalog_bytes);
+    let instance_id = fresh_catalog_front_empty_document(&catalog_bytes);
+    let retained_bytes = std::fs::read(&retained).unwrap();
+    assert_eq!(retained_bytes.len(), 56);
+    assert_eq!(
+        retained_bytes,
+        format!("{{\"v\":1,\"instance_id\":\"{instance_id}\"}}").as_bytes()
+    );
+    let assert_preserved = || {
+        assert_eq!(fresh_catalog_front_names(&state), names);
+        assert_eq!(fresh_catalog_front_names(&records), [CATALOG_NAME]);
+        for (path, identity) in paths.into_iter().zip(identities) {
+            assert_eq!(
+                fresh_catalog_front_owned(path, path == &state || path == &records),
+                identity
+            );
+        }
+        assert_eq!(std::fs::read(&lock).unwrap(), lock_bytes);
+        assert_eq!(std::fs::read(&catalog).unwrap(), catalog_bytes);
+        assert_eq!(std::fs::read(&retained).unwrap(), retained_bytes);
+        if point == FreshInstanceCommitFault::NoReplaceRename {
+            fresh_catalog_front_assert_missing(&state.join(INSTANCE_NAME));
+        }
+        for absent in ["results", "scratch", "never-launcher", "never-doctor"] {
+            fresh_catalog_front_assert_missing(&state.join(absent));
+        }
+    };
+    assert_preserved();
+
+    match point {
+        FreshInstanceCommitFault::NoReplaceRename => {
+            use crate::scheduler::{Config, Scheduler};
+            let mut calls = 0;
+            let refused = Store::open_with_directory_sync(&state, |_| {
+                calls += 1;
+                panic!("startup resync preceded missing-instance refusal")
+            })
+            .err()
+            .expect("partial instance commit accepted on reopen");
+            assert_eq!(calls, 0);
+            assert_eq!(refused.kind, ErrorKind::MissingData);
+            assert_eq!(
+                refused.message,
+                "instance or records directory is missing; refusing reinitialization"
+            );
+            assert!(refused.io_error().is_none());
+            assert_preserved();
+            let refused = Scheduler::open(Config {
+                state: state.clone(),
+                root: None,
+                launcher: state.join("never-launcher"),
+                doctor: state.join("never-doctor"),
+            })
+            .err()
+            .expect("Scheduler accepted partial instance commit");
+            let refused = refused
+                .downcast_ref::<StoreError>()
+                .expect("Store refusal did not precede scratch/doctor/recovery");
+            assert_eq!(refused.kind, ErrorKind::MissingData);
+            assert_eq!(
+                refused.message,
+                "instance or records directory is missing; refusing reinitialization"
+            );
+            assert!(refused.io_error().is_none());
+            assert_preserved();
+            println!("fresh_instance_commit fault={} modeled_errno=EIO instance_file_sync=real instance_rename=not_reached temporary=exact_56_byte_instance instance_name=absent catalog=exact_69_byte_empty_document initial_store_returned=false startup_refusal=MissingData startup_resync_calls=0 scheduler_refusal=StoreError_MissingData retained=owned_byte_inode_preserved admission_attempts=0 result_receipts=0 guest_executions_credited=0", point.label());
+        }
+        FreshInstanceCommitFault::RootDirectorySync => {
+            let directories = [identities[2], identities[0]];
+            let diagnostics = [
+                "cannot sync recovered records directory",
+                "cannot sync recovered state root",
+            ];
+            for (index, diagnostic) in diagnostics.iter().enumerate() {
+                let mut calls = 0;
+                let refused = Store::open_with_directory_sync(&state, |fd| {
+                    assert_eq!(
+                        fresh_instance_front_descriptor(fd, true),
+                        directories[calls]
+                    );
+                    calls += 1;
+                    if calls == index + 1 {
+                        Err(rustix::io::Errno::IO)
+                    } else {
+                        fs::fsync(fd)
+                    }
+                })
+                .err()
+                .expect("startup accepted instance without required resync");
+                assert_eq!(calls, index + 1);
+                assert_eq!(refused.kind, ErrorKind::IoUncertain);
+                assert_eq!(refused.message, *diagnostic);
+                assert_eq!(
+                    refused.io_error().and_then(io::Error::raw_os_error),
+                    Some(libc::EIO)
+                );
+                assert_preserved();
+            }
+            let mut calls = 0;
+            let reopened = Store::open_with_directory_sync(&state, |fd| {
+                assert_eq!(
+                    fresh_instance_front_descriptor(fd, true),
+                    directories[calls]
+                );
+                calls += 1;
+                fs::fsync(fd)
+            })
+            .unwrap();
+            assert_eq!(calls, 2);
+            assert_eq!(reopened.instance_id(), instance_id);
+            assert!(!reopened.is_frozen());
+            assert!(reopened.records().unwrap().is_empty());
+            let submission = Submission {
+                request_id: "1".repeat(32),
+                profile_id: "example".into(),
+                stage_id: "3".repeat(32),
+                argv: vec!["empty".into()],
+                wall_ms: 1000,
+            };
+            assert_eq!(reopened.lookup_request(&submission).unwrap(), None);
+            assert_preserved();
+            drop(reopened);
+            assert_preserved();
+            println!("fresh_instance_commit fault={} modeled_errno=EIO instance_file_sync=real instance_rename=real_noreplace_completed temporary=absent instance_name=exact_56_byte_instance catalog=exact_69_byte_empty_document initial_store_returned=false startup_sync_failures=refused_records_and_root later_startup_resync_calls=2 later_startup_resync=real_ordered_records_root reopened_store=empty retry=absent retained=owned_byte_inode_preserved admission_attempts=0 result_receipts=0 guest_executions_credited=0", point.label());
+        }
+    }
+}

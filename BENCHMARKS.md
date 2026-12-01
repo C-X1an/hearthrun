@@ -106,3 +106,11 @@ The complete B-06 run passed 5,000 jobs in five seeds, with one uninterrupted su
 | Late RSS slope | 12,623–12,875 bytes per completed job |
 
 The late fits use the 126 idle snapshots from jobs 500 through 1,000 in each seed. Positive RSS slopes need further investigation. The measurement does not distinguish live metadata from allocator retention. The first two full attempts stopped before the concurrency observations could be confirmed, and their failed and unrun rows remain preserved. The accepted run uses the durable RUNNING record and samples the same four populated groups before and after a common timestamp.
+
+### Opt-in residency diagnosis
+
+A separate campaign passed 5,000 jobs and all five seed teardowns. Archive replay verified all jobs and 20 idle residency checkpoints at 0, 100, 500 and 1,000 jobs, using the same owned supervisor identity before and after each read. [Captured residency evidence](verification/benchmark-retention-residency-observed.json)
+
+From jobs 500 to 1,000, anonymous RSS grew by 6,119,424–6,553,600 bytes per seed. Shared-memory RSS stayed flat. File RSS decreased by 4,096 bytes in one seed and stayed flat in the other four. Rollup anonymous and private-dirty deltas agreed with the anonymous status deltas. The 126-snapshot late RSS fits remained positive at 12,382–12,951 bytes per job.
+
+The status and rollup values are sequential kernel observations. They locate the new increase in anonymous residency and leave live-object, allocator and other ownership attribution open. An earlier interrupted diagnostic campaign preserved 4,000 passing jobs, 1,000 unrun jobs and 16 matched checkpoints. The completed campaign is a separate population. AC-021 remains partial.

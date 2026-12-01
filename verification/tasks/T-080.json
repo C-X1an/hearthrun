@@ -48,6 +48,13 @@
       "population": "B-06 lifecycle retention",
       "report": "../benchmark-retention-observed.json",
       "sha256": "226cb32c9871dc6724c6f5f9cd9ec5b1d404fae736d93bbfbbf3f685b2351df2"
+    },
+    {
+      "completed_rows": 5000,
+      "population": "B-06 opt-in residency diagnostics",
+      "report": "../benchmark-retention-residency-observed.json",
+      "sha256": "c5ed8dd60a5b81206d301f07c1401e8cf0f8c5086de9b398438fd25bf940ffdd",
+      "verified_idle_checkpoints": 20
     }
   ],
   "offline_control": {
@@ -61,10 +68,11 @@
     ]
   },
   "remaining_scope": [
-    "Equivalent sandbox comparison and remaining locked benchmark coverage",
-    "Attribution of the positive late supervisor RSS slope in B-06"
+    "Execution-only timing and per-process resource accounting for fixed B-02 fixtures",
+    "Stable-host confirmation and remaining locked benchmark coverage",
+    "Ownership and cause of the measured anonymous residency growth in B-06"
   ],
-  "schema_version": 1,
+  "schema_version": 2,
   "scope": "Index of separately captured benchmark populations and an offline analyzer control",
   "status": "PARTIAL",
   "task": "T-080",
