@@ -46,7 +46,13 @@ An offline control removed the one slowest measured row from a disposable copy w
 
 ### Guest lifetime accounting smoke
 
-An opt-in `guest-rusage-verification` build ran one approved native summary job. It verified count 4, sum 16, exit 0 and a complete trace with four events and zero lost. The selected child recorded 1,221 µs of user CPU, 0 µs of system CPU and 1,511,424 bytes of maximum RSS. CPU covers the selected child's lifetime, including trusted pre-exec work and Linux-accounted descendants. RSS is the Linux `wait4` high-water mark. Scheduled per-process accounting and the exact kernel exec interval remain open. [Captured smoke evidence](verification/tasks/T-080.json)
+An opt-in `guest-rusage-verification` build ran one approved native summary job. It verified count 4, sum 16, exit 0 and a complete trace with four events and zero lost. The selected child recorded 1,221 µs of user CPU, 0 µs of system CPU and 1,511,424 bytes of maximum RSS. CPU covers the selected child's lifetime, including trusted pre-exec work and Linux-accounted descendants. RSS is the Linux `wait4` high-water mark. [Captured smoke evidence](verification/tasks/T-080.json)
+
+Three additional fixed native cases observed a selected exit 23, a selected SIGILL and a selected parent that exited successfully before its child was adopted by namespace init. The adopted child observed parent PID 1 and exited 47. HearthRun retained the selected parent's exit zero. All three cases verified their durable results, API schema, retry identity and cleanup. Their separate trace contained 12 events with zero lost. [Captured lifecycle evidence](verification/tasks/T-080.json)
+
+### Kernel execution timing smoke
+
+A separate approved native summary measured 71,086 ns from Linux `sched_process_exec` to its matched `sched_process_exit` on `CLOCK_MONOTONIC`. The cgroup-scoped collector covered all 20 online CPUs and recorded one exec, three scope exits and zero losses. The durable result verified count 4 and sum 16, and teardown found an empty job cgroup. This is one fixed summary observation. Scheduled B-02 Rust aggregation timing and per-process accounting remain open. [Captured clock evidence](verification/tasks/T-080.json)
 
 ## Native cancellation
 
