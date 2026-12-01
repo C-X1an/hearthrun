@@ -1199,7 +1199,17 @@ fn open_lock(directory: &OwnedFd, uid: u32) -> Result<OwnedFd> {
         return Err(corrupt("state lock name changed while locking"));
     }
     if created {
+        #[cfg(all(test, feature = "native-verification"))]
+        operation(
+            journal_faults::before_fresh_lock_file_sync(directory, &fd),
+            "cannot sync state lock",
+        )?;
         operation(fs::fsync(&fd), "cannot sync state lock")?;
+        #[cfg(all(test, feature = "native-verification"))]
+        operation(
+            journal_faults::before_fresh_lock_root_sync(directory, &fd),
+            "cannot sync state lock directory",
+        )?;
         operation(fs::fsync(directory), "cannot sync state lock directory")?;
     }
     Ok(fd)

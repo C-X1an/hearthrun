@@ -3646,3 +3646,447 @@ fn observe_fresh_instance_commit_error(point: FreshInstanceCommitFault) {
         }
     }
 }
+
+// Fresh lock persistence only. The two created-lock seams run after production
+// owned-file validation, exclusive flock and named-inode validation. No test
+// competes for the flock, unlinks the lock, or changes any permission.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FreshLockPersistencePoint {
+    FileSync,
+    RootSync,
+}
+
+impl FreshLockPersistencePoint {
+    fn label(self) -> &'static str {
+        match self {
+            Self::FileSync => "file_sync_before_syscall",
+            Self::RootSync => "root_sync_before_syscall",
+        }
+    }
+
+    fn diagnostic(self) -> &'static str {
+        match self {
+            Self::FileSync => "cannot sync state lock",
+            Self::RootSync => "cannot sync state lock directory",
+        }
+    }
+}
+
+type FreshLockPersistenceIdentity = (u64, u64, u32, u32, u64, u64);
+
+#[derive(Clone, Debug)]
+struct FreshLockPersistenceObservation {
+    point: FreshLockPersistencePoint,
+    root: FreshLockPersistenceIdentity,
+    lock: FreshLockPersistenceIdentity,
+}
+
+thread_local! {
+    static FRESH_LOCK_PERSISTENCE_ACTIVE: Cell<bool> = const { Cell::new(false) };
+    static FRESH_LOCK_PERSISTENCE_FAILURE: Cell<Option<FreshLockPersistencePoint>> = const { Cell::new(None) };
+    static FRESH_LOCK_PERSISTENCE_OBSERVATIONS: std::cell::RefCell<Vec<FreshLockPersistenceObservation>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn fresh_lock_persistence_assert_held(fd: &OwnedFd) {
+    use std::os::fd::AsRawFd;
+
+    // Read-only kernel observation of this exact open file description. Opening
+    // another descriptor and trying LOCK_EX is deliberately unnecessary here.
+    // Missing proc fdinfo/lock reporting fails explicitly; it is never skipped.
+    let info = std::fs::read_to_string(format!("/proc/self/fdinfo/{}", fd.as_raw_fd()))
+        .expect("fresh lock observation requires readable kernel fdinfo");
+    let inode = fs::fstat(fd).unwrap().st_ino;
+    let reported_inode = info
+        .lines()
+        .find_map(|line| line.strip_prefix("ino:\t"))
+        .expect("kernel fdinfo did not report the lock inode")
+        .trim()
+        .parse::<u64>()
+        .unwrap();
+    assert_eq!(reported_inode, inode);
+    let locks: Vec<_> = info
+        .lines()
+        .filter(|line| line.starts_with("lock:"))
+        .collect();
+    assert_eq!(locks.len(), 1, "exact lock descriptor lacks one held flock");
+    let fields: Vec<_> = locks[0].split_whitespace().collect();
+    assert_eq!(fields.len(), 9);
+    assert_eq!(&fields[2..5], &["FLOCK", "ADVISORY", "WRITE"]);
+    assert_eq!(fields[5].parse::<u32>().unwrap(), std::process::id());
+    assert_eq!(
+        fields[6]
+            .rsplit(':')
+            .next()
+            .unwrap()
+            .parse::<u64>()
+            .unwrap(),
+        inode
+    );
+    assert_eq!(&fields[7..9], &["0", "EOF"]);
+}
+
+fn before_fresh_lock_persistence_sync(
+    point: FreshLockPersistencePoint,
+    directory: &OwnedFd,
+    lock: &OwnedFd,
+) -> io::Result<()> {
+    if !FRESH_LOCK_PERSISTENCE_ACTIVE.with(Cell::get) {
+        return Ok(());
+    }
+    let root = fresh_instance_front_descriptor(directory, true);
+    let lock_identity = fresh_instance_front_descriptor(lock, false);
+    assert_eq!(lock_identity.5, 0);
+    let named = fs::statat(directory, LOCK_NAME, AtFlags::SYMLINK_NOFOLLOW).unwrap();
+    assert_eq!(
+        (
+            named.st_dev,
+            named.st_ino,
+            named.st_uid,
+            named.st_mode,
+            named.st_nlink,
+            named.st_size as u64,
+        ),
+        lock_identity
+    );
+    let mut entries = Dir::read_from(directory).unwrap();
+    let mut names = Vec::new();
+    while let Some(entry) = entries.read() {
+        let entry = entry.unwrap();
+        let name = entry.file_name().to_bytes();
+        if name != b"." && name != b".." {
+            names.push(name.to_vec());
+        }
+    }
+    assert_eq!(names, [b"supervisor.lock".to_vec()]);
+    fresh_lock_persistence_assert_held(lock);
+    FRESH_LOCK_PERSISTENCE_OBSERVATIONS.with(|seen| {
+        let mut seen = seen.borrow_mut();
+        let expected = if seen.is_empty() {
+            FreshLockPersistencePoint::FileSync
+        } else {
+            assert_eq!(seen.len(), 1, "unexpected extra created-lock sync seam");
+            assert_eq!(seen[0].root, root);
+            assert_eq!(seen[0].lock, lock_identity);
+            FreshLockPersistencePoint::RootSync
+        };
+        assert_eq!(point, expected);
+        seen.push(FreshLockPersistenceObservation {
+            point,
+            root,
+            lock: lock_identity,
+        });
+    });
+    if FRESH_LOCK_PERSISTENCE_FAILURE.with(|pending| pending.get() == Some(point)) {
+        FRESH_LOCK_PERSISTENCE_FAILURE.with(|pending| pending.set(None));
+        return Err(io::Error::from_raw_os_error(libc::EIO));
+    }
+    Ok(())
+}
+
+pub(super) fn before_fresh_lock_file_sync(directory: &OwnedFd, lock: &OwnedFd) -> io::Result<()> {
+    before_fresh_lock_persistence_sync(FreshLockPersistencePoint::FileSync, directory, lock)
+}
+
+pub(super) fn before_fresh_lock_root_sync(directory: &OwnedFd, lock: &OwnedFd) -> io::Result<()> {
+    before_fresh_lock_persistence_sync(FreshLockPersistencePoint::RootSync, directory, lock)
+}
+
+struct FreshLockPersistenceHarness;
+
+impl FreshLockPersistenceHarness {
+    fn arm(point: Option<FreshLockPersistencePoint>) -> Self {
+        assert!(!FAIL_NEXT_TEMPORARY_SYNC.with(Cell::get));
+        assert!(TERMINAL_METADATA_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(!FAIL_NEXT_CATALOG_TEMPORARY_SYNC.with(Cell::get));
+        assert!(!FAIL_NEXT_INITIAL_RECORD_RENAME.with(Cell::get));
+        assert!(INITIAL_RECORD_PERSISTENCE_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(CATALOG_WRITE_RENAME_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(FRESH_CATALOG_COMMIT_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(FRESH_INSTANCE_FRONT_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(FRESH_INSTANCE_COMMIT_FAILURE.with(|pending| pending.get().is_none()));
+        assert!(FRESH_INSTANCE_FRONT_OBSERVATION.with(|seen| seen.borrow().is_none()));
+        assert!(FRESH_INSTANCE_COMMIT_OBSERVATION.with(|seen| seen.borrow().is_none()));
+        assert!(!FRESH_LOCK_PERSISTENCE_ACTIVE.with(|active| active.replace(true)));
+        assert!(FRESH_LOCK_PERSISTENCE_FAILURE
+            .with(|pending| pending.replace(point))
+            .is_none());
+        assert!(FRESH_LOCK_PERSISTENCE_OBSERVATIONS.with(|seen| seen.borrow().is_empty()));
+        Self
+    }
+
+    fn observations(&self) -> Vec<FreshLockPersistenceObservation> {
+        FRESH_LOCK_PERSISTENCE_OBSERVATIONS.with(|seen| seen.borrow().clone())
+    }
+}
+
+impl Drop for FreshLockPersistenceHarness {
+    fn drop(&mut self) {
+        FRESH_LOCK_PERSISTENCE_FAILURE.with(|pending| pending.set(None));
+        FRESH_LOCK_PERSISTENCE_OBSERVATIONS.with(|seen| seen.borrow_mut().clear());
+        FRESH_LOCK_PERSISTENCE_ACTIVE.with(|active| active.set(false));
+    }
+}
+
+fn fresh_lock_persistence_new_state(label: &str) -> PathBuf {
+    let root = PathBuf::from(
+        std::env::var_os("HEARTHRUN_ARTIFACT_TEST_ROOT")
+            .expect("set HEARTHRUN_ARTIFACT_TEST_ROOT to the dedicated capped tmpfs"),
+    );
+    assert!(root.is_absolute() && root.canonicalize().unwrap() == root);
+    let uid = rustix::process::geteuid().as_raw();
+    let mount = open_root(&root, uid).unwrap();
+    let space = fs::fstatvfs(&mount).unwrap();
+    assert_ne!(uid, 0);
+    assert_eq!(fs::fstatfs(&mount).unwrap().f_type as u64, 0x0102_1994);
+    assert!((1..=128 * 1024 * 1024).contains(&(space.f_blocks * space.f_frsize)));
+    assert!(!FRESH_LOCK_PERSISTENCE_ACTIVE.with(Cell::get));
+    assert!(FRESH_LOCK_PERSISTENCE_FAILURE.with(|pending| pending.get().is_none()));
+    assert!(FRESH_LOCK_PERSISTENCE_OBSERVATIONS.with(|seen| seen.borrow().is_empty()));
+    let state = root.join(format!(
+        "fresh-lock-persistence-{label}-{}",
+        random_id().unwrap()
+    ));
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&state)
+        .unwrap();
+    fresh_catalog_front_owned(&state, true);
+    assert!(fresh_catalog_front_names(&state).is_empty());
+    state
+}
+
+fn fresh_lock_persistence_assert_lock_only(
+    state: &Path,
+    root: FreshLockPersistenceIdentity,
+    lock: FreshLockPersistenceIdentity,
+) {
+    assert_eq!(fresh_catalog_front_names(state), [LOCK_NAME]);
+    assert_eq!(fresh_catalog_front_owned(state, true), root);
+    assert_eq!(
+        fresh_catalog_front_owned(&state.join(LOCK_NAME), false),
+        lock
+    );
+    assert!(std::fs::read(state.join(LOCK_NAME)).unwrap().is_empty());
+    for absent in [
+        RECORDS_NAME,
+        INSTANCE_NAME,
+        CATALOG_NAME,
+        "results",
+        "scratch",
+        "never-launcher",
+        "never-doctor",
+    ] {
+        fresh_catalog_front_assert_missing(&state.join(absent));
+    }
+}
+
+fn fresh_lock_persistence_assert_initialized(
+    state: &Path,
+    store: &Store,
+    root: FreshLockPersistenceIdentity,
+    lock: FreshLockPersistenceIdentity,
+) {
+    assert_eq!(
+        fresh_catalog_front_names(state),
+        [INSTANCE_NAME, RECORDS_NAME, LOCK_NAME]
+    );
+    let current_root = fresh_catalog_front_owned(state, true);
+    // Initialization changes directory size/link count, never root identity.
+    assert_eq!(
+        (
+            current_root.0,
+            current_root.1,
+            current_root.2,
+            current_root.3
+        ),
+        (root.0, root.1, root.2, root.3)
+    );
+    assert_eq!(
+        fresh_catalog_front_owned(&state.join(LOCK_NAME), false),
+        lock
+    );
+    assert_eq!(fresh_instance_front_descriptor(&store.lock, false), lock);
+    fresh_lock_persistence_assert_held(&store.lock);
+    assert!(std::fs::read(state.join(LOCK_NAME)).unwrap().is_empty());
+    let records = state.join(RECORDS_NAME);
+    fresh_catalog_front_owned(&records, true);
+    assert_eq!(fresh_catalog_front_names(&records), [CATALOG_NAME]);
+    fresh_catalog_front_owned(&records.join(CATALOG_NAME), false);
+    fresh_catalog_front_owned(&state.join(INSTANCE_NAME), false);
+    let instance_id = store.instance_id();
+    assert_eq!(instance_id.len(), 32);
+    assert!(instance_id
+        .bytes()
+        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')));
+    // Independent exact schema and bytes; do not call the metadata encoder.
+    assert_eq!(
+        std::fs::read(records.join(CATALOG_NAME)).unwrap(),
+        format!("{{\"v\":1,\"instance_id\":\"{instance_id}\",\"entries\":[]}}").as_bytes()
+    );
+    assert_eq!(
+        std::fs::read(state.join(INSTANCE_NAME)).unwrap(),
+        format!("{{\"v\":1,\"instance_id\":\"{instance_id}\"}}").as_bytes()
+    );
+    assert!(store.records().unwrap().is_empty());
+    assert!(!store.is_frozen());
+    let submission = Submission {
+        request_id: "1".repeat(32),
+        profile_id: "example".into(),
+        stage_id: "3".repeat(32),
+        argv: vec!["empty".into()],
+        wall_ms: 1000,
+    };
+    assert_eq!(store.lookup_request(&submission).unwrap(), None);
+    for absent in ["results", "scratch", "never-launcher", "never-doctor"] {
+        fresh_catalog_front_assert_missing(&state.join(absent));
+    }
+}
+
+#[test]
+fn fresh_lock_persistence_file_sync_eio_leaves_only_lock_and_retry_initializes() {
+    observe_fresh_lock_persistence_failure(FreshLockPersistencePoint::FileSync);
+}
+
+#[test]
+fn fresh_lock_persistence_root_sync_eio_leaves_only_lock_and_retry_initializes() {
+    observe_fresh_lock_persistence_failure(FreshLockPersistencePoint::RootSync);
+}
+
+fn observe_fresh_lock_persistence_failure(point: FreshLockPersistencePoint) {
+    let state = fresh_lock_persistence_new_state(point.label());
+    let root_before = fresh_catalog_front_owned(&state, true);
+    println!("fresh_lock_persistence preflight point={} state=empty startup_attempts=0 admission_attempts=0 result_receipts=0 guest_executions_credited=0", point.label());
+    let harness = FreshLockPersistenceHarness::arm(Some(point));
+    let mut initial_startup_syncs = 0;
+    let outcome = Store::open_with_directory_sync(&state, |fd| {
+        initial_startup_syncs += 1;
+        fs::fsync(fd)
+    });
+    let observed = harness.observations();
+    let pending = FRESH_LOCK_PERSISTENCE_FAILURE.with(|pending| pending.get().is_some());
+    drop(harness);
+    assert!(
+        !pending && !observed.is_empty(),
+        "FRESH_LOCK_PERSISTENCE_EXPECTED_RED_SEAM_NOT_REACHED"
+    );
+    let expected_points = match point {
+        FreshLockPersistencePoint::FileSync => vec![FreshLockPersistencePoint::FileSync],
+        FreshLockPersistencePoint::RootSync => vec![
+            FreshLockPersistencePoint::FileSync,
+            FreshLockPersistencePoint::RootSync,
+        ],
+    };
+    assert_eq!(
+        observed.iter().map(|seen| seen.point).collect::<Vec<_>>(),
+        expected_points
+    );
+    assert_eq!(initial_startup_syncs, 0);
+    let error = outcome
+        .err()
+        .expect("fresh lock persistence failure returned a Store");
+    assert_eq!(error.kind, ErrorKind::IoUncertain);
+    assert_eq!(error.message, point.diagnostic());
+    assert_eq!(
+        error.io_error().and_then(io::Error::raw_os_error),
+        Some(libc::EIO)
+    );
+    let root = observed[0].root;
+    let lock = observed[0].lock;
+    assert_eq!(
+        (root.0, root.1, root.2, root.3),
+        (root_before.0, root_before.1, root_before.2, root_before.3)
+    );
+    fresh_lock_persistence_assert_lock_only(&state, root, lock);
+
+    // Clearing the one-shot seam permits normal initialization. The existing
+    // lock branch does NOT separately fsync the lock file. Production metadata
+    // writes/fsyncs and the final records/root startup fsyncs still run normally.
+    let retry_observer = FreshLockPersistenceHarness::arm(None);
+    let mut retry_syncs = 0;
+    let store = Store::open_with_directory_sync(&state, |fd| {
+        assert!(retry_syncs < 2);
+        let expected = if retry_syncs == 0 {
+            fresh_catalog_front_owned(&state.join(RECORDS_NAME), true)
+        } else {
+            fresh_catalog_front_owned(&state, true)
+        };
+        assert_eq!(fresh_instance_front_descriptor(fd, true), expected);
+        assert_eq!(
+            fresh_catalog_front_owned(&state.join(LOCK_NAME), false),
+            lock
+        );
+        retry_syncs += 1;
+        fs::fsync(fd)
+    })
+    .unwrap();
+    assert_eq!(retry_syncs, 2);
+    assert!(retry_observer.observations().is_empty());
+    drop(retry_observer);
+    fresh_lock_persistence_assert_initialized(&state, &store, root, lock);
+    println!("fresh_lock_persistence fault={} modeled_errno=EIO initial_store_returned=false initial_startup_resync_calls=0 retained=exact_owned_empty_lock_inode flock_at_failure=kernel_fdinfo_readonly retry_store_returned=true retry_lock_identity=same retry_created_lock_seams=0 retry_existing_lock_file_resync=not_performed final_startup_resync_calls=2 final_startup_resync=real_ordered_records_root records=empty retry_lookup=absent scratch=absent results=absent admission_attempts=0 result_receipts=0 guest_executions_credited=0", point.label());
+}
+
+#[test]
+fn fresh_lock_persistence_success_control_initializes_and_reopens() {
+    let state = fresh_lock_persistence_new_state("success-control");
+    println!("fresh_lock_persistence preflight point=success-control state=empty startup_attempts=0 admission_attempts=0 result_receipts=0 guest_executions_credited=0");
+    let harness = FreshLockPersistenceHarness::arm(None);
+    let store = Store::open(&state).unwrap();
+    let observed = harness.observations();
+    drop(harness);
+    assert!(
+        !observed.is_empty(),
+        "FRESH_LOCK_PERSISTENCE_EXPECTED_RED_SEAM_NOT_REACHED"
+    );
+    assert_eq!(
+        observed.iter().map(|seen| seen.point).collect::<Vec<_>>(),
+        [
+            FreshLockPersistencePoint::FileSync,
+            FreshLockPersistencePoint::RootSync,
+        ]
+    );
+    let root = observed[0].root;
+    let lock = observed[0].lock;
+    fresh_lock_persistence_assert_initialized(&state, &store, root, lock);
+    let records = state.join(RECORDS_NAME);
+    let lock_path = state.join(LOCK_NAME);
+    let instance_path = state.join(INSTANCE_NAME);
+    let catalog_path = records.join(CATALOG_NAME);
+    let paths = [&state, &lock_path, &records, &instance_path, &catalog_path];
+    let identities =
+        paths.map(|path| fresh_catalog_front_owned(path, path == &state || path == &records));
+    let catalog_bytes = std::fs::read(records.join(CATALOG_NAME)).unwrap();
+    let instance_bytes = std::fs::read(state.join(INSTANCE_NAME)).unwrap();
+    let instance_id = store.instance_id().to_owned();
+    drop(store);
+    let reopen_observer = FreshLockPersistenceHarness::arm(None);
+    let mut reopen_syncs = 0;
+    let store = Store::open_with_directory_sync(&state, |fd| {
+        assert!(reopen_syncs < 2);
+        let expected = [identities[2], identities[0]][reopen_syncs];
+        assert_eq!(fresh_instance_front_descriptor(fd, true), expected);
+        reopen_syncs += 1;
+        fs::fsync(fd)
+    })
+    .unwrap();
+    assert_eq!(reopen_syncs, 2);
+    assert!(reopen_observer.observations().is_empty());
+    drop(reopen_observer);
+    assert_eq!(store.instance_id(), instance_id);
+    fresh_lock_persistence_assert_initialized(&state, &store, root, lock);
+    for (path, identity) in paths.into_iter().zip(identities) {
+        assert_eq!(
+            fresh_catalog_front_owned(path, path == &state || path == &records),
+            identity
+        );
+    }
+    assert_eq!(
+        std::fs::read(records.join(CATALOG_NAME)).unwrap(),
+        catalog_bytes
+    );
+    assert_eq!(
+        std::fs::read(state.join(INSTANCE_NAME)).unwrap(),
+        instance_bytes
+    );
+    println!("fresh_lock_persistence success_control fresh_store_returned=true created_lock_seams=2 created_file_and_root_sync=real reopen_store_returned=true reopen_created_lock_seams=0 reopen_existing_lock_file_resync=not_performed final_startup_resync_calls=2 final_startup_resync=real_ordered_records_root lock_identity=same catalog_instance=exact_preserved_empty_documents records=empty retry_lookup=absent scratch=absent results=absent admission_attempts=0 result_receipts=0 guest_executions_credited=0");
+}

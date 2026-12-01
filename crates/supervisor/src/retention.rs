@@ -1,14 +1,14 @@
 //! Retained result budgets and crash-safe eviction markers.
 use crate::artifacts::{CommittedResult, Publisher, MAX_ARTIFACT_BYTES, MAX_STREAM_BYTES};
-use crate::staging::{create_private_dir, private_dir, read_owned, write_new};
-use crate::store::JobRecord;
+use crate::staging::private_dir;
+use crate::store::{JobRecord, MAX_RECORDS};
 use hearthrun_domain::{protocol::valid_sha256, JobId};
 use rustix::fd::AsFd;
 use rustix::fs::{self, AtFlags, Dir, FileType, Mode, OFlags, ResolveFlags};
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io;
-use std::path::{Path, PathBuf};
+use std::io::{self, Read, Seek, Write};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::SystemTime;
 
@@ -19,6 +19,10 @@ const RESOLVE: ResolveFlags = ResolveFlags::BENEATH
     .union(ResolveFlags::NO_SYMLINKS)
     .union(ResolveFlags::NO_MAGICLINKS)
     .union(ResolveFlags::NO_XDEV);
+
+#[cfg(all(test, feature = "native-verification"))]
+#[path = "../../../tests/fault/retention.rs"]
+mod faults;
 
 fn bad(detail: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, detail)
@@ -74,12 +78,18 @@ fn remove_tree(
         match FileType::from_raw_mode(stat.st_mode) {
             FileType::Directory => remove_tree(&dir, &entry, depth + 1, remaining)?,
             FileType::RegularFile if stat.st_nlink == 1 => {
+                #[cfg(all(test, feature = "native-verification"))]
+                faults::before("result file unlink")?;
                 fs::unlinkat(&dir, &entry, AtFlags::empty())?
             }
             _ => return Err(bad("unrecognized entry while removing owned result")),
         }
     }
+    #[cfg(all(test, feature = "native-verification"))]
+    faults::before("result directory unlink")?;
     fs::unlinkat(parent, name, AtFlags::REMOVEDIR)?;
+    #[cfg(all(test, feature = "native-verification"))]
+    faults::before("result parent fsync")?;
     fs::fsync(parent)?;
     Ok(())
 }
@@ -90,29 +100,129 @@ struct Footprint {
     readers: Arc<()>,
 }
 
+#[derive(Eq, PartialEq)]
+struct MarkerIdentity {
+    digest: String,
+    device: u64,
+    inode: u64,
+}
+
+fn validate_marker(mut file: File, digest: &str) -> io::Result<(File, MarkerIdentity)> {
+    let stat = fs::fstat(&file)?;
+    if FileType::from_raw_mode(stat.st_mode) != FileType::RegularFile
+        || stat.st_uid != rustix::process::geteuid().as_raw()
+        || stat.st_mode & 0o077 != 0
+        || stat.st_nlink != 1
+        || stat.st_size != 64
+        || !valid_sha256(digest)
+    {
+        return Err(bad("result eviction marker is corrupt"));
+    }
+    let mut bytes = Vec::new();
+    Read::take(&mut file, 65).read_to_end(&mut bytes)?;
+    if bytes != digest.as_bytes() {
+        return Err(bad("result eviction marker is corrupt"));
+    }
+    Ok((
+        file,
+        MarkerIdentity {
+            digest: digest.into(),
+            device: stat.st_dev,
+            inode: stat.st_ino,
+        },
+    ))
+}
+
 pub struct Retention {
-    root: PathBuf,
+    root: rustix::fd::OwnedFd,
     kept: BTreeMap<String, Footprint>,
+    // Store owns at most MAX_RECORDS job identities. Confirmation belongs only
+    // to this owner and exact validated marker inode; visible bytes are not it.
+    confirmed: BTreeMap<String, MarkerIdentity>,
 }
 
 impl Retention {
     pub fn open(state: &Path) -> io::Result<Self> {
-        let root = state.join("evicted");
-        create_private_dir(&root)?;
+        let state = private_dir(state)?;
+        match fs::mkdirat(&state, "evicted", Mode::RWXU) {
+            Ok(()) | Err(rustix::io::Errno::EXIST) => {}
+            Err(error) => return Err(error.into()),
+        }
+        let root = open_subdir(&state, "evicted")?;
+        // Reopening an existing name must also finish a prior uncertain mkdir.
+        #[cfg(all(test, feature = "native-verification"))]
+        faults::before("marker directory open fsync")?;
+        fs::fsync(&root)?;
+        #[cfg(all(test, feature = "native-verification"))]
+        faults::before("state root open fsync")?;
+        fs::fsync(&state)?;
         Ok(Self {
             root,
             kept: BTreeMap::new(),
+            confirmed: BTreeMap::new(),
         })
     }
 
-    pub fn evicted(&self, id: &str, digest: &str) -> io::Result<bool> {
+    fn read_marker(&self, id: &str, digest: &str) -> io::Result<Option<(File, MarkerIdentity)>> {
         JobId::parse(id).map_err(|_| bad("invalid result ID"))?;
-        match read_owned(&self.root.join(id), 64) {
-            Ok(bytes) if bytes == digest.as_bytes() && valid_sha256(digest) => Ok(true),
-            Ok(_) => Err(bad("result eviction marker is corrupt")),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
-            Err(error) => Err(error),
+        let fd = match fs::openat2(
+            &self.root,
+            id,
+            OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NONBLOCK,
+            Mode::empty(),
+            RESOLVE,
+        ) {
+            Ok(fd) => fd,
+            Err(rustix::io::Errno::NOENT) => return Ok(None),
+            Err(error) => return Err(error.into()),
+        };
+        validate_marker(File::from(fd), digest).map(Some)
+    }
+
+    pub fn evicted(&self, id: &str, digest: &str) -> io::Result<bool> {
+        // Keep the read path free of persistence work. An uncertain valid
+        // marker leaves the still-accounted prior result available to readers;
+        // malformed markers remain errors rather than becoming absence.
+        Ok(match self.read_marker(id, digest)? {
+            Some((_, identity)) => self.confirmed.get(id) == Some(&identity),
+            None => false,
+        })
+    }
+
+    fn confirm_marker(&mut self, id: &str, file: File, identity: MarkerIdentity) -> io::Result<()> {
+        if !self.confirmed.contains_key(id) && self.confirmed.len() >= MAX_RECORDS {
+            return Err(bad("result eviction confirmations exceed journal bounds"));
         }
+        #[cfg(all(test, feature = "native-verification"))]
+        faults::before("marker file fsync")?;
+        file.sync_all()?;
+        // Bind the persisted descriptor to the directory entry being synced.
+        let named = fs::statat(&self.root, id, AtFlags::SYMLINK_NOFOLLOW)?;
+        if named.st_dev != identity.device
+            || named.st_ino != identity.inode
+            || FileType::from_raw_mode(named.st_mode) != FileType::RegularFile
+            || named.st_uid != rustix::process::geteuid().as_raw()
+            || named.st_mode & 0o077 != 0
+            || named.st_nlink != 1
+            || named.st_size != 64
+        {
+            return Err(bad("result eviction marker name changed"));
+        }
+        #[cfg(all(test, feature = "native-verification"))]
+        faults::before("marker directory fsync")?;
+        fs::fsync(&self.root)?;
+        self.confirmed.insert(id.into(), identity);
+        Ok(())
+    }
+
+    fn confirm_evicted(&mut self, id: &str, digest: &str) -> io::Result<bool> {
+        let Some((file, identity)) = self.read_marker(id, digest)? else {
+            return Ok(false);
+        };
+        if self.confirmed.get(id) != Some(&identity) {
+            self.confirm_marker(id, file, identity)?;
+        }
+        Ok(true)
     }
 
     pub fn remember(&mut self, item: &CommittedResult) -> io::Result<()> {
@@ -157,6 +267,17 @@ impl Retention {
         publisher: &Publisher,
         records: &BTreeMap<String, JobRecord>,
     ) -> io::Result<()> {
+        if records.len() > MAX_RECORDS {
+            return Err(bad("retained result owners exceed journal bounds"));
+        }
+        // Complete every marker persistence check before changing accounting or
+        // removing even an otherwise stale bundle. Failed sync leaves no new
+        // acknowledgement and all previously committed bundle bytes intact.
+        for record in records.values() {
+            if let Some(digest) = &record.result_digest {
+                self.confirm_evicted(&record.job_id, digest)?;
+            }
+        }
         let parent = publisher.result_parent().map_err(io::Error::other)?;
         let entries = names(&parent, &mut 512)?;
         let mut stale = Vec::new();
@@ -237,9 +358,28 @@ impl Retention {
                 .get(&id)
                 .and_then(|record| record.result_digest.as_ref())
                 .ok_or_else(|| bad("result eviction has no committed journal owner"))?;
-            if !self.evicted(&id, digest)? {
-                write_new(&self.root.join(&id), digest.as_bytes())?;
-                File::from(private_dir(&self.root)?).sync_all()?;
+            if !self.confirm_evicted(&id, digest)? {
+                if !valid_sha256(digest) {
+                    return Err(bad("invalid result eviction digest"));
+                }
+                // Never overwrite uncertain/partial bytes from a previous call.
+                let mut file = File::from(fs::openat2(
+                    &self.root,
+                    id.as_str(),
+                    OFlags::RDWR
+                        | OFlags::CREATE
+                        | OFlags::EXCL
+                        | OFlags::CLOEXEC
+                        | OFlags::NONBLOCK,
+                    Mode::RUSR | Mode::WUSR,
+                    RESOLVE,
+                )?);
+                #[cfg(all(test, feature = "native-verification"))]
+                faults::before_marker_write(&mut file, digest.as_bytes())?;
+                file.write_all(digest.as_bytes())?;
+                file.rewind()?;
+                let (file, identity) = validate_marker(file, digest)?;
+                self.confirm_marker(&id, file, identity)?;
             }
             remove_tree(&parent, &id, 0, &mut 2048)?;
             self.kept.remove(&id);

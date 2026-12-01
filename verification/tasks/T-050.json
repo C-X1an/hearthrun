@@ -60,10 +60,93 @@
     },
     "AC-016": {
       "remaining_scope": [
-        "Other Store write, sync and rename transaction contexts",
+        "Remaining retention and fresh Publisher persistence paths",
+        "Complete locked publication-point coverage",
         "Kernel-generated I/O errors beyond recorded filesystem pressure"
       ],
+      "retention_repair": {
+        "baseline": {
+          "category": "retention-marker-baseline-red",
+          "exit_code": 101,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "55acf81eb194d17a290fad4bbe99efd4e30c8b04f13bacc4ed4e43c7cda454c6",
+            "stdout": "3e90f8203d556ae97cd2f150a015487bcbaeec0626201da0fed276de88c8a939"
+          },
+          "run_id": "20261201T091227-ab5a11cc6e01",
+          "source_sha256_after": "5e6568dc1685da380d26908fdbc319073d6c203780b20e06d2960ce3cdf7cb91",
+          "source_sha256_before": "5e6568dc1685da380d26908fdbc319073d6c203780b20e06d2960ce3cdf7cb91",
+          "status": "FAIL"
+        },
+        "focused_tests": 7,
+        "proposal": {
+          "category": "retention-marker-proposed-green",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "f8c437eb64b7385a5106cc542de915d6eab2b03d3c1a2a2b3cea5f606b8f8f88"
+          },
+          "run_id": "20261201T091259-aeaa503b5dad",
+          "source_sha256_after": "086f004abc8f500eefacb38028b124a293a0c7ebbf56b95638ca4424965477c0",
+          "source_sha256_before": "086f004abc8f500eefacb38028b124a293a0c7ebbf56b95638ca4424965477c0",
+          "status": "PASS"
+        },
+        "scope": "modeled I/O errors on owned tmpfs"
+      },
       "scoped_captures": {
+        "First state lock file and state root sync": {
+          "category": "fresh-lock-persistence-green",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "20fe320ec9503590efcdcd862ffd9f61bc88af8b2ee1a7878413beab8dc32c7f"
+          },
+          "run_id": "20261201T084938-81c8b18a644c",
+          "source_sha256_after": "54411646b0b95013de5c28682d3a03e45fc554798c4cdb00f143cd30bf8a5c28",
+          "source_sha256_before": "54411646b0b95013de5c28682d3a03e45fc554798c4cdb00f143cd30bf8a5c28",
+          "status": "PASS"
+        },
+        "Fresh catalog rename and records-directory sync": {
+          "category": "fresh-catalog-commit-green",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "f546d64d13c7d96b18e3ce83d7536d75f17ae2861ff9cd3858ff419536b6bf3f"
+          },
+          "run_id": "20261130T162922-5c229057ea86",
+          "source_sha256_after": "770a2da7c7bfe238ca48744fbff57f28ca97b7ccb5619c32b22074f009269a88",
+          "source_sha256_before": "770a2da7c7bfe238ca48744fbff57f28ca97b7ccb5619c32b22074f009269a88",
+          "status": "PASS"
+        },
+        "Fresh instance rename and state root sync": {
+          "category": "fresh-instance-commit-green",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "c4953937fc8aa77a44e49027dfacd9cd5dc986fa180cec85137c8da016978033"
+          },
+          "run_id": "20261201T082232-29ae94d1ff4c",
+          "source_sha256_after": "078282686e390407466906f4bcb6a2df9923a9c2837bcce19b2a767ac948e086",
+          "source_sha256_before": "078282686e390407466906f4bcb6a2df9923a9c2837bcce19b2a767ac948e086",
+          "status": "PASS"
+        },
+        "Fresh instance temporary write and file sync": {
+          "category": "fresh-instance-front-green",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "445d905e365caee5f3034b9b93abf3171ef064e39a42f4de376a1be9ee6e2eda"
+          },
+          "run_id": "20261130T193821-8baecb9a41e0",
+          "source_sha256_after": "9f467de20a3e874adfb00dcd49d53813a06a5fc4e75783c02db6626b11639090",
+          "source_sha256_before": "9f467de20a3e874adfb00dcd49d53813a06a5fc4e75783c02db6626b11639090",
+          "status": "PASS"
+        },
         "Publisher startup parent sync": {
           "category": "publisher-startup-sync-green-parent",
           "exit_code": 0,
@@ -88,6 +171,19 @@
           "run_id": "20261129T130750-29a1f3a46070",
           "source_sha256_after": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
           "source_sha256_before": "1dbe7e07eabd9d7c779154c5092916152fb04bb9aee1dbdfb9aff79e6fabe3e0",
+          "status": "PASS"
+        },
+        "Retry catalog write and rename, fresh catalog write and sync": {
+          "category": "catalog-persistence-green",
+          "exit_code": 0,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout": "63247463379d0abb3a5b4f344ccad8b980a5e8d3130236395bebe90e81d6bd62"
+          },
+          "run_id": "20261130T161909-6e67ae6031a0",
+          "source_sha256_after": "874313378254c8df223e50cc8da73bd7c339dad53e0e49e9dbc84c79f8e63f02",
+          "source_sha256_before": "874313378254c8df223e50cc8da73bd7c339dad53e0e49e9dbc84c79f8e63f02",
           "status": "PASS"
         },
         "initial record rename": {
@@ -245,7 +341,7 @@
       "status": "PASS"
     }
   },
-  "schema_version": 1,
+  "schema_version": 3,
   "scope": "Historical captures for each individually identified source snapshot",
   "status": "PARTIAL",
   "task": "T-050"
