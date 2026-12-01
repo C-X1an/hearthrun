@@ -1,5 +1,47 @@
 {
   "criterion": "AC-021",
+  "guest_rusage_smoke": {
+    "accounting": "Selected direct-child lifetime includes pre-exec and Linux-accounted descendants",
+    "build": {
+      "category": "rusage-lifecycle-native-binary-build",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "2bcbd0d65b708cce51c23a4095b0a786a19fd83e923010d20323ab240b44abc3",
+        "stdout": "1c9ba3b88b68cb385c7b0b5fbdd13e6fcf925dfa6859781c6e9fed0185abc171"
+      },
+      "run_id": "20261201T104204-c68759d0fe60",
+      "source_sha256_after": "eae981ef319e9e43b21a14bb2ef9af24990676a38d5ba1b979f470caa3d49b47",
+      "source_sha256_before": "eae981ef319e9e43b21a14bb2ef9af24990676a38d5ba1b979f470caa3d49b47",
+      "status": "PASS"
+    },
+    "capture": {
+      "category": "rusage-fixed-job-native-observation",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "c090318dd2386e9e604c03bb136bddd72c2396339ca40f8dca25acd58c6f6c7c"
+      },
+      "run_id": "20261201T104303-d728d5127837",
+      "source_sha256_after": "eae981ef319e9e43b21a14bb2ef9af24990676a38d5ba1b979f470caa3d49b47",
+      "source_sha256_before": "eae981ef319e9e43b21a14bb2ef9af24990676a38d5ba1b979f470caa3d49b47",
+      "status": "PASS"
+    },
+    "counters": {
+      "wait4_max_rss_bytes": 1511424,
+      "wait4_system_cpu_us": 0,
+      "wait4_user_cpu_us": 1221
+    },
+    "events": 4,
+    "rss": "Linux wait4 high-water mark, not concurrent tree RSS",
+    "scope": "one fixed native smoke job outside the scheduled benchmark populations",
+    "summary": {
+      "count": 4,
+      "sum": 16
+    },
+    "trace_sha256": "cd27ae96c24348d58e0cc5292bfd58fe4f06789c6a7e7bc0069c9fb7b1ef2165"
+  },
   "measured_populations": [
     {
       "completed_rows": 36750,
@@ -68,11 +110,11 @@
     ]
   },
   "remaining_scope": [
-    "Execution-only timing and per-process resource accounting for fixed B-02 fixtures",
+    "Execution-only timing and scheduled per-process accounting for B-02",
     "Stable-host confirmation and remaining locked benchmark coverage",
     "Ownership and cause of the measured anonymous residency growth in B-06"
   ],
-  "schema_version": 2,
+  "schema_version": 3,
   "scope": "Index of separately captured benchmark populations and an offline analyzer control",
   "status": "PARTIAL",
   "task": "T-080",

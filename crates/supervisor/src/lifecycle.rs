@@ -17,6 +17,10 @@ use std::time::{Duration, Instant};
 
 const SETUP_TIMEOUT: Duration = Duration::from_secs(3);
 
+#[cfg(feature = "guest-rusage-verification")]
+#[path = "guest_rusage_observation.rs"]
+mod guest_rusage_observation;
+
 fn invalid(detail: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, detail)
 }
@@ -84,6 +88,8 @@ pub struct Native {
     execution_job: String,
     #[cfg(feature = "execution-telemetry-verification")]
     execution_final_observed: bool,
+    #[cfg(feature = "guest-rusage-verification")]
+    guest_exit_observation: guest_rusage_observation::PendingExit,
     pub stdout: StreamOutput,
     pub stderr: StreamOutput,
 }
@@ -115,6 +121,8 @@ impl Native {
             execution_job: String::new(),
             #[cfg(feature = "execution-telemetry-verification")]
             execution_final_observed: false,
+            #[cfg(feature = "guest-rusage-verification")]
+            guest_exit_observation: guest_rusage_observation::PendingExit::default(),
             stdout: StreamOutput::default(),
             stderr: StreamOutput::default(),
         })
@@ -129,6 +137,18 @@ impl Native {
     #[cfg(feature = "execution-telemetry-verification")]
     pub(crate) fn observe_execution_quiescence(&mut self) {
         if !self.execution_final_observed {
+            #[cfg(feature = "guest-rusage-verification")]
+            if let Some(row) = self.guest_exit_observation.take(
+                self.control.is_none(),
+                self.launcher_result.is_some_and(|status| status.success()),
+            ) {
+                crate::execution_observer::guest_exit_with_optional_rusage(
+                    &self.execution_job,
+                    row.raw_status,
+                    row.observed_ns,
+                    row.metrics,
+                );
+            }
             crate::execution_observer::resources("quiescent", &self.execution_job, &self.group);
             self.execution_final_observed = true;
         }
@@ -229,11 +249,36 @@ impl Native {
     }
 
     pub fn poll_control(&mut self) -> io::Result<()> {
+        let result = self.poll_control_inner();
+        #[cfg(feature = "guest-rusage-verification")]
+        if result.is_err() {
+            self.guest_exit_observation.invalidate_metrics();
+        }
+        result
+    }
+
+    fn poll_control_inner(&mut self) -> io::Result<()> {
         let Some(socket) = self.control.as_ref() else {
             return Ok(());
         };
         for _ in 0..4 {
-            let packet = match wire::receive(socket, &self.nonce, Some(self.uid)) {
+            #[cfg(not(feature = "guest-rusage-verification"))]
+            let received = wire::receive(socket, &self.nonce, Some(self.uid));
+            #[cfg(feature = "guest-rusage-verification")]
+            let mut metrics = None;
+            #[cfg(feature = "guest-rusage-verification")]
+            let received = wire::guest_rusage::receive_with_metrics(socket, &self.nonce, self.uid)
+                .map(|received| {
+                    received.map(|received| {
+                        metrics = received.metrics;
+                        let mut packet = received.packet;
+                        if packet.kind == wire::guest_rusage::EXIT_WITH_METRICS {
+                            packet.kind = wire::EXIT;
+                        }
+                        packet
+                    })
+                });
+            let packet = match received {
                 Ok(Some(packet)) => packet,
                 Ok(None) => break,
                 Err(error) if error.kind() == io::ErrorKind::UnexpectedEof && self.released => {
@@ -274,8 +319,22 @@ impl Native {
                     if !(status.code().is_some() || status.signal().is_some()) {
                         return Err(invalid("unrecognized guest wait status"));
                     }
-                    #[cfg(feature = "execution-telemetry-verification")]
+                    #[cfg(all(
+                        feature = "execution-telemetry-verification",
+                        not(feature = "guest-rusage-verification")
+                    ))]
                     crate::execution_observer::guest_exit(&self.execution_job, packet.value);
+                    #[cfg(feature = "guest-rusage-verification")]
+                    self.guest_exit_observation.record(
+                        guest_rusage_observation::ExitContext {
+                            released: self.released,
+                            ready_pid: self.ready_pid,
+                            sender_pid: pid,
+                        },
+                        packet.value,
+                        metrics,
+                        crate::execution_observer::clock(),
+                    )?;
                     self.result = Some(status);
                 }
                 wire::FAULT => return Err(invalid("trusted launcher refused setup or exec")),
@@ -371,6 +430,8 @@ impl Native {
         if self.cleanup_pause == CleanupPause::Stop {
             return Ok(());
         }
+        #[cfg(feature = "guest-rusage-verification")]
+        self.guest_exit_observation.invalidate_metrics();
         self.control = None;
         let group = if self.group_removed {
             Ok(())

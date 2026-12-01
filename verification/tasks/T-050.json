@@ -59,8 +59,79 @@
       "status": "PASS"
     },
     "AC-016": {
+      "fresh_publisher_startup": {
+        "captures": [
+          {
+            "category": "publisher-fresh-baseline",
+            "exit_code": 0,
+            "git_commit": null,
+            "raw_hashes": {
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdout": "a25477f69bad31dc8376be9bc2d9fc4298caf417c7e73610f2072179c63b301f"
+            },
+            "run_id": "20261201T104036-74aa203b92fd",
+            "source_sha256_after": "ee504395c3afc6ff8cbaf1187ce613e16519e3dcd37c42325e29b3c20e4c9506",
+            "source_sha256_before": "ee504395c3afc6ff8cbaf1187ce613e16519e3dcd37c42325e29b3c20e4c9506",
+            "status": "PASS"
+          },
+          {
+            "category": "publisher-fresh-red-directory",
+            "exit_code": 101,
+            "git_commit": null,
+            "raw_hashes": {
+              "stderr": "a2efdac761fe3898dfdc77e75d889e33da39739f7d0b5f2deecdbac31ad6d493",
+              "stdout": "a18f5dd3e5fc36eefcdbf7c44b9f5284c14223e3f47750e68cc98917e122a3bc"
+            },
+            "run_id": "20261201T104040-a20a1e082412",
+            "source_sha256_after": "32b3a08bd6cab4d78cbfa8eca1fd211c16f6cdac26d574884e766e1f9e2242bb",
+            "source_sha256_before": "32b3a08bd6cab4d78cbfa8eca1fd211c16f6cdac26d574884e766e1f9e2242bb",
+            "status": "FAIL"
+          },
+          {
+            "category": "publisher-fresh-red-parent",
+            "exit_code": 101,
+            "git_commit": null,
+            "raw_hashes": {
+              "stderr": "85562f3e3efc63733bcd0b3ae0a30e73d7ed7312521406d5e03a11f4fabc2f8a",
+              "stdout": "ca625f87f823b439f4db9f226163fe12508312d364e643dd0444a14c3b9d6814"
+            },
+            "run_id": "20261201T104044-b31912090753",
+            "source_sha256_after": "c878fc37e4f0f2ae78f945b8d0bbd9949953a64f39334952e9c9199ecac6fa78",
+            "source_sha256_before": "c878fc37e4f0f2ae78f945b8d0bbd9949953a64f39334952e9c9199ecac6fa78",
+            "status": "FAIL"
+          },
+          {
+            "category": "publisher-fresh-red-order",
+            "exit_code": 101,
+            "git_commit": null,
+            "raw_hashes": {
+              "stderr": "973fedb51be9ce5e43a88c2f76cf0a08b7e3e0e0c084797b9258259a71255353",
+              "stdout": "48f8f50712d839ca81948f64e712715ccf0ab62d9044e27a1452d3ddb6578de5"
+            },
+            "run_id": "20261201T104048-5e81c94aa0e4",
+            "source_sha256_after": "5c11d0a04c42a2e40a7fa5f31b8144367992cb2ea34cdcf1898968513400f129",
+            "source_sha256_before": "5c11d0a04c42a2e40a7fa5f31b8144367992cb2ea34cdcf1898968513400f129",
+            "status": "FAIL"
+          },
+          {
+            "category": "publisher-fresh-restored",
+            "exit_code": 0,
+            "git_commit": null,
+            "raw_hashes": {
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdout": "a25477f69bad31dc8376be9bc2d9fc4298caf417c7e73610f2072179c63b301f"
+            },
+            "run_id": "20261201T104048-76fa1b804573",
+            "source_sha256_after": "ee504395c3afc6ff8cbaf1187ce613e16519e3dcd37c42325e29b3c20e4c9506",
+            "source_sha256_before": "ee504395c3afc6ff8cbaf1187ce613e16519e3dcd37c42325e29b3c20e4c9506",
+            "status": "PASS"
+          }
+        ],
+        "focused_tests": 3,
+        "scope": "fresh Publisher initialization and ordered modeled sync faults"
+      },
       "remaining_scope": [
-        "Remaining retention and fresh Publisher persistence paths",
+        "Remaining result-retention and Publisher persistence paths",
         "Complete locked publication-point coverage",
         "Kernel-generated I/O errors beyond recorded filesystem pressure"
       ],
@@ -341,7 +412,7 @@
       "status": "PASS"
     }
   },
-  "schema_version": 3,
+  "schema_version": 4,
   "scope": "Historical captures for each individually identified source snapshot",
   "status": "PARTIAL",
   "task": "T-050"

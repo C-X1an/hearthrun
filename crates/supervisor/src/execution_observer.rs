@@ -101,6 +101,7 @@ pub(crate) fn gate(job: &str, begin_ns: u64, end_ns: u64, ok: bool) {
     });
 }
 
+#[cfg(not(feature = "guest-rusage-verification"))]
 pub(crate) fn guest_exit(job: &str, exit_raw: i32) {
     let observed = clock();
     emit(Event {
@@ -111,6 +112,38 @@ pub(crate) fn guest_exit(job: &str, exit_raw: i32) {
         end_ns: observed,
         ok: true,
         resources: None,
+        exit_raw: Some(exit_raw),
+        error: None,
+    });
+}
+
+/// Timestamp is the authenticated EXIT receive observation, not kernel exit.
+/// The selected direct-child lifetime includes trusted pre-exec preparation
+/// and descendants accounted by Linux wait4. RSS is a high-water value.
+#[cfg(feature = "guest-rusage-verification")]
+pub(crate) fn guest_exit_with_optional_rusage(
+    job: &str,
+    exit_raw: i32,
+    observed: u64,
+    metrics: Option<hearthrun_launcher::wire::guest_rusage::Metrics>,
+) {
+    let resources = metrics.map(|row| {
+        json!({
+            "accounting_scope":"selected_direct_child_lifetime_including_pre_exec_and_linux_descendant_accounting",
+            "rss_semantics":"linux_wait4_ru_maxrss_high_water_not_live_tree_sum",
+            "wait4_user_cpu_us":row.wait4_user_cpu_us,
+            "wait4_system_cpu_us":row.wait4_system_cpu_us,
+            "wait4_max_rss_bytes":row.wait4_max_rss_bytes
+        })
+    });
+    emit(Event {
+        kind: "guest_exit",
+        ordinal: 0,
+        job_id: job.into(),
+        begin_ns: observed,
+        end_ns: observed,
+        ok: true,
+        resources,
         exit_raw: Some(exit_raw),
         error: None,
     });
@@ -204,11 +237,15 @@ impl Trace {
             return Err(invalid("invalid time namespace identity"));
         }
         let mut bytes = 0;
+        #[cfg(not(feature = "guest-rusage-verification"))]
+        let population = "B-02-execution-observer-v1";
+        #[cfg(feature = "guest-rusage-verification")]
+        let population = "B-02-guest-rusage-observer-v1";
         write_row(
             &mut file,
             &mut bytes,
             &json!({"kind":"header", "version":1,
-            "run_id":run_id, "shard":shard, "population":"B-02-execution-observer-v1", "pid":std::process::id(), "clock":"CLOCK_MONOTONIC",
+            "run_id":run_id, "shard":shard, "population":population, "pid":std::process::id(), "clock":"CLOCK_MONOTONIC",
             "boot_id":boot_id, "time_namespace":time_namespace}),
         )?;
         let (sender, receiver) = mpsc::sync_channel(MAX_EVENTS as usize);

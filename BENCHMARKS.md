@@ -44,6 +44,10 @@ The first smoke completed zero rows after rejecting fractional load averages in 
 
 An offline control removed the one slowest measured row from a disposable copy while keeping all 3,900 original attempts. The analyzer rejected the missing sample. Restoring the exact bytes reproduced both derived outputs and the original trace identity. [Captured omission control](verification/benchmark-execution-omission-observed.json)
 
+### Guest lifetime accounting smoke
+
+An opt-in `guest-rusage-verification` build ran one approved native summary job. It verified count 4, sum 16, exit 0 and a complete trace with four events and zero lost. The selected child recorded 1,221 µs of user CPU, 0 µs of system CPU and 1,511,424 bytes of maximum RSS. CPU covers the selected child's lifetime, including trusted pre-exec work and Linux-accounted descendants. RSS is the Linux `wait4` high-water mark. Scheduled per-process accounting and the exact kernel exec interval remain open. [Captured smoke evidence](verification/tasks/T-080.json)
+
 ## Native cancellation
 
 The completed B-03 campaign verified 3,000 cancellations across five seeds, with 500 observations per workload and concurrency setting. The harness waited for real fixture readiness, then checked launcher reaping, cgroup emptiness, and the terminal record. Output rows also verified bytes written after readiness. [Captured B-03 evidence](verification/benchmark-cancellation-observed.json)

@@ -527,3 +527,156 @@ fn existing_results_directory_sync_eio_withholds_publisher_and_preserves_prior_b
 fn existing_results_parent_sync_eio_withholds_publisher_and_preserves_prior_bundle() {
     observe_existing_publisher_startup(Some("results parent"));
 }
+// Fresh Publisher startup must not acknowledge either failed directory sync.
+// Only the two existing startup pre-syscall probes model EIO; successful paths
+// continue through the real fsyncs. No guest, bundle or terminal record exists.
+fn fresh_startup_store_bytes(state: &Path, instance: &str) -> [Vec<u8>; 3] {
+    assert_eq!(startup_names(&state.join("records")), vec!["catalog.json"]);
+    let bytes = ["instance.json", "supervisor.lock", "records/catalog.json"].map(|name| {
+        let path = state.join(name);
+        let stat = path.symlink_metadata().unwrap();
+        assert!(stat.is_file() && stat.len() <= MAX_HEADER_BYTES as u64);
+        std::fs::read(path).unwrap()
+    });
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes[0]).unwrap(),
+        json!({"v": 1, "instance_id": instance})
+    );
+    assert!(bytes[1].is_empty());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes[2]).unwrap(),
+        json!({"v": 1, "instance_id": instance, "entries": []})
+    );
+    bytes
+}
+
+fn observe_fresh_publisher_startup(fail_at: Option<&'static str>) {
+    let root = PathBuf::from(
+        std::env::var_os("HEARTHRUN_ARTIFACT_TEST_ROOT")
+            .expect("set HEARTHRUN_ARTIFACT_TEST_ROOT to a dedicated capped tmpfs"),
+    );
+    assert!(root.is_absolute() && root.canonicalize().unwrap() == root);
+    let uid = rustix::process::geteuid().as_raw();
+    let mount = open_root(&root, uid).unwrap();
+    let space = fs::fstatvfs(&mount).unwrap();
+    assert_ne!(uid, 0);
+    assert_eq!(fs::fstatfs(&mount).unwrap().f_type as u64, TMPFS_MAGIC);
+    assert!((1..=128 * 1024 * 1024).contains(&(space.f_blocks * space.f_frsize)));
+
+    let state = root.join(format!("publisher-fresh-startup-{}", random_id().unwrap()));
+    private_dir(&state);
+    // Store's real exclusive lock remains held across every Publisher lifetime.
+    let store = Store::open(&state).unwrap();
+    assert!(store.records().unwrap().is_empty());
+    assert_eq!(
+        startup_names(&state),
+        vec!["instance.json", "records", "supervisor.lock"]
+    );
+    let persisted = fresh_startup_store_bytes(&state, store.instance_id());
+    assert_eq!(
+        state.join(RESULTS).symlink_metadata().unwrap_err().kind(),
+        io::ErrorKind::NotFound
+    );
+
+    let probe = StartupSyncProbe::arm(fail_at);
+    let outcome = Publisher::open(&state);
+    let (pending, calls) = probe.observations();
+    drop(probe);
+    assert!(
+        !pending,
+        "fresh Publisher startup injection was not reached"
+    );
+    // The failed sync may leave the newly created directory visible. Visibility
+    // is not a successful open or a durable result receipt. Preserve it intact.
+    assert_eq!(
+        startup_names(&state),
+        vec!["instance.json", "records", "results", "supervisor.lock"]
+    );
+    assert!(startup_names(&state.join(RESULTS)).is_empty());
+    let identity = |path: &Path| {
+        let stat = fs::stat(path).unwrap();
+        (stat.st_dev, stat.st_ino)
+    };
+    let expected_calls = [
+        ("results directory", identity(&state.join(RESULTS))),
+        ("results parent", identity(&state)),
+    ];
+    assert_ne!(expected_calls[0].1, expected_calls[1].1);
+    assert_eq!(
+        calls,
+        expected_calls[..if fail_at == Some("results directory") {
+            1
+        } else {
+            2
+        }]
+    );
+    match fail_at {
+        Some(site) => {
+            let Err(Error::Publication(error)) = outcome else {
+                panic!("fresh failed {site} sync returned a Publisher/open acknowledgement");
+            };
+            assert_eq!(error.kind, PublicationKind::IoUncertain);
+            assert_eq!(
+                error.message,
+                match site {
+                    "results directory" => "cannot sync results directory",
+                    "results parent" => "cannot sync results parent",
+                    _ => panic!("unknown fresh startup site"),
+                }
+            );
+            assert_eq!(
+                error.io_error().and_then(io::Error::raw_os_error),
+                Some(libc::EIO)
+            );
+        }
+        None => {
+            let opened = outcome.unwrap();
+            assert!(!opened.is_frozen());
+            let stat = fs::fstat(opened.result_parent().unwrap()).unwrap();
+            assert_eq!((stat.st_dev, stat.st_ino), expected_calls[0].1);
+            drop(opened);
+        }
+    }
+    assert_eq!(
+        fresh_startup_store_bytes(&state, store.instance_id()),
+        persisted
+    );
+    assert!(store.records().unwrap().is_empty());
+
+    let probe = StartupSyncProbe::arm(None);
+    let reopened = Publisher::open(&state).unwrap();
+    let (pending, calls) = probe.observations();
+    drop(probe);
+    assert!(!pending);
+    assert_eq!(calls, expected_calls);
+    assert!(!reopened.is_frozen());
+    let stat = fs::fstat(reopened.result_parent().unwrap()).unwrap();
+    assert_eq!((stat.st_dev, stat.st_ino), expected_calls[0].1);
+    assert_eq!(
+        startup_names(&state),
+        vec!["instance.json", "records", "results", "supervisor.lock"]
+    );
+    assert!(startup_names(&state.join(RESULTS)).is_empty());
+    assert_eq!(
+        fresh_startup_store_bytes(&state, store.instance_id()),
+        persisted
+    );
+    assert!(store.records().unwrap().is_empty());
+    println!("fresh_publisher_startup_fault={fail_at:?} modeled_errno={} open_acknowledgement={} result_receipt=false results_empty=true store_bytes=identical later_reopen=ordered_same_directory store_lock=held",
+        if fail_at.is_some() { "EIO" } else { "none" }, fail_at.is_none());
+}
+
+#[test]
+fn fresh_results_creation_syncs_both_owned_directories_without_a_result_receipt() {
+    observe_fresh_publisher_startup(None);
+}
+
+#[test]
+fn fresh_results_directory_sync_eio_withholds_publisher_and_preserves_empty_state() {
+    observe_fresh_publisher_startup(Some("results directory"));
+}
+
+#[test]
+fn fresh_results_parent_sync_eio_withholds_publisher_and_preserves_empty_state() {
+    observe_fresh_publisher_startup(Some("results parent"));
+}

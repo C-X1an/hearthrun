@@ -12,6 +12,8 @@ publish = false
 cancellation-timing-verification = []
 # Explicit test artifact only; absent from normal builds.
 execution-telemetry-verification = []
+# Additional trusted wait4 evidence; never enabled by the older feature alone.
+guest-rusage-verification = ["execution-telemetry-verification"]
 
 [dependencies]
 hearthrun-domain.workspace = true

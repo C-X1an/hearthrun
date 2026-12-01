@@ -3,6 +3,13 @@
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 mod mounts;
 
+#[cfg(all(
+    target_os = "linux",
+    target_arch = "x86_64",
+    feature = "guest-rusage-verification"
+))]
+mod guest_rusage;
+
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 mod linux {
     use hearthrun_domain::{protocol::valid_sha256, JobId};
@@ -283,24 +290,60 @@ mod linux {
             return Err(invalid("approved guest exec failed"));
         }
         drop(status);
-        let mut result = None;
-        loop {
-            match process::wait(process::WaitOptions::empty()) {
-                Ok(Some((child, status))) if child.as_raw_pid() == pid => {
-                    result = Some(status.as_raw())
+        #[cfg(not(feature = "guest-rusage-verification"))]
+        let result = {
+            let mut result = None;
+            loop {
+                match process::wait(process::WaitOptions::empty()) {
+                    Ok(Some((child, status))) if child.as_raw_pid() == pid => {
+                        result = Some(status.as_raw())
+                    }
+                    Ok(Some(_)) | Err(rustix::io::Errno::INTR) => {}
+                    Err(rustix::io::Errno::CHILD) => break,
+                    Err(error) => return Err(error.into()),
+                    Ok(None) => return Err(invalid("unavailable init reap observation")),
                 }
-                Ok(Some(_)) | Err(rustix::io::Errno::INTR) => {}
-                Err(rustix::io::Errno::CHILD) => break,
-                Err(error) => return Err(error.into()),
-                Ok(None) => return Err(invalid("unavailable init reap observation")),
             }
-        }
-        wire::send_plain(
-            socket,
-            &args.nonce,
-            wire::EXIT,
-            result.ok_or_else(|| invalid("guest was not reaped"))?,
-        )
+            result.ok_or_else(|| invalid("guest was not reaped"))?
+        };
+        #[cfg(feature = "guest-rusage-verification")]
+        let result = {
+            let collected = super::guest_rusage::reap_guest_and_adopted(pid)?;
+            if let Ok(reaped) = collected.metrics {
+                if reaped.pid != pid || reaped.status != collected.status {
+                    return Err(invalid("wait4 selected guest identity changed"));
+                }
+                let metrics_send = wire::guest_rusage::send_exit_with_metrics(
+                    socket,
+                    &args.nonce,
+                    reaped.status,
+                    wire::guest_rusage::Metrics {
+                        wait4_user_cpu_us: reaped.wait4_user_cpu_us,
+                        wait4_system_cpu_us: reaped.wait4_system_cpu_us,
+                        wait4_max_rss_bytes: reaped.wait4_max_rss_bytes,
+                    },
+                );
+                // SOCK_SEQPACKET sends atomically. An unsuccessful optional
+                // send may fall back to the already-known ordinary status;
+                // a failure of that authoritative send still propagates.
+                return metrics_send.or_else(|metrics_error| {
+                    wire::send_plain(socket, &args.nonce, wire::EXIT, collected.status).map_err(
+                        |status_error| {
+                            io::Error::new(
+                                status_error.kind(),
+                                format!(
+                                    "optional metrics send failed ({metrics_error}); ordinary EXIT send failed ({status_error})"
+                                ),
+                            )
+                        },
+                    )
+                });
+            }
+            // ECHILD and the exact terminal guest status are already known.
+            // Missing optional counters cannot invalidate the ordinary EXIT.
+            collected.status
+        };
+        wire::send_plain(socket, &args.nonce, wire::EXIT, result)
     }
 
     fn launch(args: &Arguments, socket: OwnedFd, until: Instant) -> io::Result<()> {

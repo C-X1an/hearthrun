@@ -12,6 +12,8 @@ native-verification = []
 cancellation-timing-verification = ["hearthrun-launcher/cancellation-timing-verification", "rustix/time"]
 # Separate instrumented B-02 artifact; never a normal performance population.
 execution-telemetry-verification = ["hearthrun-launcher/execution-telemetry-verification", "rustix/time"]
+# Separate optional guest-lifetime evidence population, absent from normal builds.
+guest-rusage-verification = ["execution-telemetry-verification", "hearthrun-launcher/guest-rusage-verification"]
 
 [[test]]
 name = "publication_acceptance"
