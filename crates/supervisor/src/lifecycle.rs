@@ -426,12 +426,38 @@ impl Native {
     }
 
     pub fn stop(&mut self) -> io::Result<()> {
+        self.stop_inner(
+            #[cfg(feature = "guest-rusage-verification")]
+            guest_rusage_observation::StopContext::Forced,
+        )
+    }
+
+    /// Only the scheduler's normal post-reap cleanup may retain already
+    /// complete optional evidence. It still performs the identical owned stop.
+    #[cfg(feature = "guest-rusage-verification")]
+    pub(crate) fn stop_after_reap(&mut self) -> io::Result<()> {
+        let result = self.stop_inner(guest_rusage_observation::StopContext::NormalCleanup {
+            control_closed: self.control.is_none(),
+            launcher_success: self.launcher_result.is_some_and(|status| status.success()),
+            streams_closed: self.stdout.eof && self.stderr.eof,
+        });
+        if result.is_err() {
+            self.guest_exit_observation.invalidate_metrics();
+        }
+        result
+    }
+
+    fn stop_inner(
+        &mut self,
+        #[cfg(feature = "guest-rusage-verification")]
+        evidence: guest_rusage_observation::StopContext,
+    ) -> io::Result<()> {
         #[cfg(all(test, feature = "native-verification"))]
         if self.cleanup_pause == CleanupPause::Stop {
             return Ok(());
         }
         #[cfg(feature = "guest-rusage-verification")]
-        self.guest_exit_observation.invalidate_metrics();
+        self.guest_exit_observation.on_stop(evidence);
         self.control = None;
         let group = if self.group_removed {
             Ok(())

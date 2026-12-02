@@ -774,6 +774,13 @@ impl Scheduler {
                 self.transition(&job.id, |next| next.state = "CLEANUP_PENDING".into())?;
             }
             if !job.native.quiescent()? {
+                #[cfg(feature = "guest-rusage-verification")]
+                if job.stop.is_none() {
+                    job.native.stop_after_reap()?;
+                } else {
+                    job.native.stop()?;
+                }
+                #[cfg(not(feature = "guest-rusage-verification"))]
                 job.native.stop()?;
                 return Ok(false);
             }

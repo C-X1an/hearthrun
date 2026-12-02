@@ -137,6 +137,870 @@
       }
     ]
   },
+  "full_scheduled_rust_kernel_wait4": {
+    "analysis_sha256": "3f3cc5da64ee085ca265c3a771e9dad99544163e6a69dd895af1617bd4c074ee",
+    "archive_capture": {
+      "category": "b02-full-schedule-r3-archive",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "f3bd19d04e2cd4a5aaf5820e891fddc51fa233a8985f9d8c7a1ca5f341d93e95"
+      },
+      "run_id": "20261202T155055-32691d1e5ef7",
+      "source_sha256_after": "e664a06f43733019d5233a31add12ad7e67b452288c72fc2ea3b00a4157cd279",
+      "source_sha256_before": "e664a06f43733019d5233a31add12ad7e67b452288c72fc2ea3b00a4157cd279",
+      "status": "PASS"
+    },
+    "artifact_replay_capture": {
+      "category": "b02-stopped-shard-artifacts-replay-r3",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "fd89d793373cf26e8ada8bf21a6253d0d75c1469e0d5a8c93567667e6a8c87bf"
+      },
+      "run_id": "20261202T155116-134906844606",
+      "source_sha256_after": "e664a06f43733019d5233a31add12ad7e67b452288c72fc2ea3b00a4157cd279",
+      "source_sha256_before": "e664a06f43733019d5233a31add12ad7e67b452288c72fc2ea3b00a4157cd279",
+      "status": "PASS"
+    },
+    "attempts": 3900,
+    "clock_replay_capture": {
+      "category": "b02-full-schedule-r5-strict-replay",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "031d293a9a1809e575cb144de88436792c498d206ce0f8f6f35f11039d585ff2"
+      },
+      "run_id": "20261202T155130-6d7effc05d8d",
+      "source_sha256_after": "e664a06f43733019d5233a31add12ad7e67b452288c72fc2ea3b00a4157cd279",
+      "source_sha256_before": "e664a06f43733019d5233a31add12ad7e67b452288c72fc2ea3b00a4157cd279",
+      "status": "PASS"
+    },
+    "covered_cpus": 20,
+    "failures": 0,
+    "groups": [
+      {
+        "completed_jobs": 500,
+        "input_bytes": 16384,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 500,
+            "max": 3083,
+            "min": 455,
+            "p50": 620,
+            "p95": 1061,
+            "p99": 1588
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 500,
+            "max": 4714496,
+            "min": 4448256,
+            "p50": 4452352,
+            "p95": 4452352,
+            "p99": 4452352
+          },
+          "kernel_execution_ns": {
+            "count": 500,
+            "max": 2504999,
+            "min": 57701,
+            "p50": 86516,
+            "p95": 135088,
+            "p99": 263548
+          },
+          "submit_to_terminal_ns": {
+            "count": 500,
+            "max": 99873748,
+            "min": 44259902,
+            "p50": 65590045,
+            "p95": 84387868,
+            "p99": 93129648
+          },
+          "wait4_max_rss_bytes": {
+            "count": 500,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 500,
+            "max": 5206,
+            "min": 0,
+            "p50": 0,
+            "p95": 972,
+            "p99": 1827
+          },
+          "wait4_user_cpu_us": {
+            "count": 500,
+            "max": 3226,
+            "min": 0,
+            "p50": 782,
+            "p95": 1127,
+            "p99": 1775
+          }
+        },
+        "phase": "measured",
+        "submitted_width": 1
+      },
+      {
+        "completed_jobs": 150,
+        "input_bytes": 16384,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 150,
+            "max": 1386,
+            "min": 479,
+            "p50": 654,
+            "p95": 923,
+            "p99": 1257
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 150,
+            "max": 4452352,
+            "min": 4448256,
+            "p50": 4452352,
+            "p95": 4452352,
+            "p99": 4452352
+          },
+          "kernel_execution_ns": {
+            "count": 150,
+            "max": 416162,
+            "min": 66674,
+            "p50": 92868,
+            "p95": 137954,
+            "p99": 157665
+          },
+          "submit_to_terminal_ns": {
+            "count": 150,
+            "max": 88774378,
+            "min": 43877080,
+            "p50": 60990872,
+            "p95": 79721507,
+            "p99": 83832139
+          },
+          "wait4_max_rss_bytes": {
+            "count": 150,
+            "max": 1126400,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1122304,
+            "p99": 1126400
+          },
+          "wait4_system_cpu_us": {
+            "count": 150,
+            "max": 1485,
+            "min": 0,
+            "p50": 0,
+            "p95": 972,
+            "p99": 1130
+          },
+          "wait4_user_cpu_us": {
+            "count": 150,
+            "max": 2467,
+            "min": 0,
+            "p50": 792,
+            "p95": 1059,
+            "p99": 1622
+          }
+        },
+        "phase": "warmup",
+        "submitted_width": 1
+      },
+      {
+        "completed_jobs": 500,
+        "input_bytes": 16384,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 500,
+            "max": 3295,
+            "min": 426,
+            "p50": 588,
+            "p95": 886,
+            "p99": 1201
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 500,
+            "max": 4718592,
+            "min": 4288512,
+            "p50": 4452352,
+            "p95": 4456448,
+            "p99": 4493312
+          },
+          "kernel_execution_ns": {
+            "count": 500,
+            "max": 582462,
+            "min": 61884,
+            "p50": 80708,
+            "p95": 122936,
+            "p99": 220344
+          },
+          "submit_to_terminal_ns": {
+            "count": 500,
+            "max": 219806895,
+            "min": 46107635,
+            "p50": 87646904,
+            "p95": 140028115,
+            "p99": 174472277
+          },
+          "wait4_max_rss_bytes": {
+            "count": 500,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 500,
+            "max": 2261,
+            "min": 0,
+            "p50": 0,
+            "p95": 865,
+            "p99": 1082
+          },
+          "wait4_user_cpu_us": {
+            "count": 500,
+            "max": 1707,
+            "min": 0,
+            "p50": 726,
+            "p95": 1040,
+            "p99": 1313
+          }
+        },
+        "phase": "measured",
+        "submitted_width": 4
+      },
+      {
+        "completed_jobs": 150,
+        "input_bytes": 16384,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 150,
+            "max": 1454,
+            "min": 430,
+            "p50": 573,
+            "p95": 946,
+            "p99": 1169
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 150,
+            "max": 4587520,
+            "min": 4395008,
+            "p50": 4452352,
+            "p95": 4456448,
+            "p99": 4456448
+          },
+          "kernel_execution_ns": {
+            "count": 150,
+            "max": 247200,
+            "min": 58223,
+            "p50": 81792,
+            "p95": 131086,
+            "p99": 206809
+          },
+          "submit_to_terminal_ns": {
+            "count": 150,
+            "max": 101353087,
+            "min": 39072900,
+            "p50": 62100023,
+            "p95": 89177688,
+            "p99": 101194362
+          },
+          "wait4_max_rss_bytes": {
+            "count": 150,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 150,
+            "max": 1286,
+            "min": 0,
+            "p50": 0,
+            "p95": 870,
+            "p99": 1068
+          },
+          "wait4_user_cpu_us": {
+            "count": 150,
+            "max": 2280,
+            "min": 0,
+            "p50": 695,
+            "p95": 1055,
+            "p99": 1377
+          }
+        },
+        "phase": "warmup",
+        "submitted_width": 4
+      },
+      {
+        "completed_jobs": 500,
+        "input_bytes": 1048576,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 500,
+            "max": 10023,
+            "min": 1709,
+            "p50": 2667,
+            "p95": 3945,
+            "p99": 7285
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 500,
+            "max": 5505024,
+            "min": 5496832,
+            "p50": 5500928,
+            "p95": 5500928,
+            "p99": 5500928
+          },
+          "kernel_execution_ns": {
+            "count": 500,
+            "max": 8494626,
+            "min": 1210465,
+            "p50": 2103051,
+            "p95": 3083997,
+            "p99": 5906866
+          },
+          "submit_to_terminal_ns": {
+            "count": 500,
+            "max": 115570027,
+            "min": 41494578,
+            "p50": 66901255,
+            "p95": 85967945,
+            "p99": 95138800
+          },
+          "wait4_max_rss_bytes": {
+            "count": 500,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 500,
+            "max": 6113,
+            "min": 0,
+            "p50": 0,
+            "p95": 2845,
+            "p99": 3493
+          },
+          "wait4_user_cpu_us": {
+            "count": 500,
+            "max": 12106,
+            "min": 0,
+            "p50": 2644,
+            "p95": 3827,
+            "p99": 6779
+          }
+        },
+        "phase": "measured",
+        "submitted_width": 1
+      },
+      {
+        "completed_jobs": 150,
+        "input_bytes": 1048576,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 150,
+            "max": 8927,
+            "min": 1986,
+            "p50": 2767,
+            "p95": 4036,
+            "p99": 6810
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 150,
+            "max": 5500928,
+            "min": 5500928,
+            "p50": 5500928,
+            "p95": 5500928,
+            "p99": 5500928
+          },
+          "kernel_execution_ns": {
+            "count": 150,
+            "max": 6950751,
+            "min": 1319759,
+            "p50": 2175155,
+            "p95": 3280829,
+            "p99": 6025155
+          },
+          "submit_to_terminal_ns": {
+            "count": 150,
+            "max": 83673792,
+            "min": 46382539,
+            "p50": 62487044,
+            "p95": 78515084,
+            "p99": 83458523
+          },
+          "wait4_max_rss_bytes": {
+            "count": 150,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 150,
+            "max": 4336,
+            "min": 0,
+            "p50": 0,
+            "p95": 3189,
+            "p99": 3679
+          },
+          "wait4_user_cpu_us": {
+            "count": 150,
+            "max": 7809,
+            "min": 0,
+            "p50": 2663,
+            "p95": 4061,
+            "p99": 6823
+          }
+        },
+        "phase": "warmup",
+        "submitted_width": 1
+      },
+      {
+        "completed_jobs": 500,
+        "input_bytes": 1048576,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 500,
+            "max": 10371,
+            "min": 1670,
+            "p50": 2680,
+            "p95": 3450,
+            "p99": 4152
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 500,
+            "max": 5562368,
+            "min": 5345280,
+            "p50": 5500928,
+            "p95": 5505024,
+            "p99": 5505024
+          },
+          "kernel_execution_ns": {
+            "count": 500,
+            "max": 8432362,
+            "min": 1175369,
+            "p50": 2102547,
+            "p95": 2727456,
+            "p99": 3330183
+          },
+          "submit_to_terminal_ns": {
+            "count": 500,
+            "max": 237484082,
+            "min": 47769688,
+            "p50": 93505505,
+            "p95": 186966889,
+            "p99": 204972957
+          },
+          "wait4_max_rss_bytes": {
+            "count": 500,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 500,
+            "max": 4572,
+            "min": 0,
+            "p50": 0,
+            "p95": 2853,
+            "p99": 3427
+          },
+          "wait4_user_cpu_us": {
+            "count": 500,
+            "max": 7009,
+            "min": 0,
+            "p50": 2673,
+            "p95": 3497,
+            "p99": 3986
+          }
+        },
+        "phase": "measured",
+        "submitted_width": 4
+      },
+      {
+        "completed_jobs": 150,
+        "input_bytes": 1048576,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 150,
+            "max": 6949,
+            "min": 1780,
+            "p50": 2666,
+            "p95": 3448,
+            "p99": 6781
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 150,
+            "max": 5767168,
+            "min": 5459968,
+            "p50": 5500928,
+            "p95": 5505024,
+            "p99": 5763072
+          },
+          "kernel_execution_ns": {
+            "count": 150,
+            "max": 5686594,
+            "min": 1350102,
+            "p50": 2119375,
+            "p95": 2836431,
+            "p99": 5604236
+          },
+          "submit_to_terminal_ns": {
+            "count": 150,
+            "max": 107323989,
+            "min": 41635296,
+            "p50": 69469604,
+            "p95": 98227267,
+            "p99": 106104812
+          },
+          "wait4_max_rss_bytes": {
+            "count": 150,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 150,
+            "max": 3712,
+            "min": 0,
+            "p50": 0,
+            "p95": 3056,
+            "p99": 3445
+          },
+          "wait4_user_cpu_us": {
+            "count": 150,
+            "max": 6836,
+            "min": 0,
+            "p50": 2645,
+            "p95": 3794,
+            "p99": 6737
+          }
+        },
+        "phase": "warmup",
+        "submitted_width": 4
+      },
+      {
+        "completed_jobs": 500,
+        "input_bytes": 8388608,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 500,
+            "max": 39911,
+            "min": 11096,
+            "p50": 17225,
+            "p95": 20986,
+            "p99": 26584
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 500,
+            "max": 12845056,
+            "min": 12836864,
+            "p50": 12840960,
+            "p95": 12840960,
+            "p99": 12840960
+          },
+          "kernel_execution_ns": {
+            "count": 500,
+            "max": 38096056,
+            "min": 10375283,
+            "p50": 16382827,
+            "p95": 19719935,
+            "p99": 25335485
+          },
+          "submit_to_terminal_ns": {
+            "count": 500,
+            "max": 157698793,
+            "min": 67733070,
+            "p50": 89859155,
+            "p95": 109168538,
+            "p99": 126157086
+          },
+          "wait4_max_rss_bytes": {
+            "count": 500,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 500,
+            "max": 12942,
+            "min": 0,
+            "p50": 0,
+            "p95": 7757,
+            "p99": 10423
+          },
+          "wait4_user_cpu_us": {
+            "count": 500,
+            "max": 36886,
+            "min": 3878,
+            "p50": 16384,
+            "p95": 18936,
+            "p99": 25914
+          }
+        },
+        "phase": "measured",
+        "submitted_width": 1
+      },
+      {
+        "completed_jobs": 150,
+        "input_bytes": 8388608,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 150,
+            "max": 38280,
+            "min": 11101,
+            "p50": 17449,
+            "p95": 21505,
+            "p99": 25943
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 150,
+            "max": 12840960,
+            "min": 12840960,
+            "p50": 12840960,
+            "p95": 12840960,
+            "p99": 12840960
+          },
+          "kernel_execution_ns": {
+            "count": 150,
+            "max": 36634669,
+            "min": 10270183,
+            "p50": 16576763,
+            "p95": 20268567,
+            "p99": 24986317
+          },
+          "submit_to_terminal_ns": {
+            "count": 150,
+            "max": 119683424,
+            "min": 71493632,
+            "p50": 87393431,
+            "p95": 105877512,
+            "p99": 117463685
+          },
+          "wait4_max_rss_bytes": {
+            "count": 150,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 150,
+            "max": 10323,
+            "min": 0,
+            "p50": 0,
+            "p95": 7251,
+            "p99": 10066
+          },
+          "wait4_user_cpu_us": {
+            "count": 150,
+            "max": 33398,
+            "min": 6711,
+            "p50": 16334,
+            "p95": 20300,
+            "p99": 26025
+          }
+        },
+        "phase": "warmup",
+        "submitted_width": 1
+      },
+      {
+        "completed_jobs": 500,
+        "input_bytes": 8388608,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 500,
+            "max": 28782,
+            "min": 11252,
+            "p50": 17555,
+            "p95": 21100,
+            "p99": 25576
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 500,
+            "max": 13103104,
+            "min": 12673024,
+            "p50": 12840960,
+            "p95": 12845056,
+            "p99": 12857344
+          },
+          "kernel_execution_ns": {
+            "count": 500,
+            "max": 27691497,
+            "min": 10502440,
+            "p50": 16695658,
+            "p95": 20028673,
+            "p99": 24114680
+          },
+          "submit_to_terminal_ns": {
+            "count": 500,
+            "max": 274094045,
+            "min": 73213087,
+            "p50": 155832840,
+            "p95": 235000647,
+            "p99": 256799561
+          },
+          "wait4_max_rss_bytes": {
+            "count": 500,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 500,
+            "max": 16199,
+            "min": 0,
+            "p50": 0,
+            "p95": 6924,
+            "p99": 10453
+          },
+          "wait4_user_cpu_us": {
+            "count": 500,
+            "max": 26869,
+            "min": 0,
+            "p50": 16465,
+            "p95": 19699,
+            "p99": 23031
+          }
+        },
+        "phase": "measured",
+        "submitted_width": 4
+      },
+      {
+        "completed_jobs": 150,
+        "input_bytes": 8388608,
+        "metrics": {
+          "cgroup_cpu_delta_usec": {
+            "count": 150,
+            "max": 34088,
+            "min": 12497,
+            "p50": 17668,
+            "p95": 21845,
+            "p99": 26106
+          },
+          "cgroup_memory_peak_bytes": {
+            "count": 150,
+            "max": 13107200,
+            "min": 12713984,
+            "p50": 12840960,
+            "p95": 12845056,
+            "p99": 13103104
+          },
+          "kernel_execution_ns": {
+            "count": 150,
+            "max": 32428471,
+            "min": 11442140,
+            "p50": 16832866,
+            "p95": 20925733,
+            "p99": 24871549
+          },
+          "submit_to_terminal_ns": {
+            "count": 150,
+            "max": 240507031,
+            "min": 67410900,
+            "p50": 118489767,
+            "p95": 204229805,
+            "p99": 232714221
+          },
+          "wait4_max_rss_bytes": {
+            "count": 150,
+            "max": 1130496,
+            "min": 786432,
+            "p50": 954368,
+            "p95": 1126400,
+            "p99": 1130496
+          },
+          "wait4_system_cpu_us": {
+            "count": 150,
+            "max": 13975,
+            "min": 0,
+            "p50": 0,
+            "p95": 7126,
+            "p99": 10264
+          },
+          "wait4_user_cpu_us": {
+            "count": 150,
+            "max": 30294,
+            "min": 6632,
+            "p50": 16516,
+            "p95": 20098,
+            "p99": 25685
+          }
+        },
+        "phase": "warmup",
+        "submitted_width": 4
+      }
+    ],
+    "latency_scope": {
+      "kernel_execution_ns": "Selected guest exec to matched kernel exit on CLOCK_MONOTONIC",
+      "submit_to_terminal_ns": "Client-observed submit through terminal result"
+    },
+    "lost_kernel_samples": 0,
+    "lost_observer_events": 0,
+    "measured_jobs": 3000,
+    "overlap_counts": [
+      {
+        "observed_peak": 1,
+        "submitted_width": 1,
+        "windows": 1950
+      },
+      {
+        "observed_peak": 1,
+        "submitted_width": 4,
+        "windows": 506
+      },
+      {
+        "observed_peak": 2,
+        "submitted_width": 4,
+        "windows": 4
+      }
+    ],
+    "per_cpu_event_counters": 98400,
+    "quantile_method": "nearest rank",
+    "rss_scope": "Linux wait4 high-water RSS, separate from cgroup peak and live tree RSS",
+    "scope": "Separate opt-in Rust B-02 kernel clock and wait4 schedule on recorded Linux WSL2 host",
+    "scope_exit_samples": 11700,
+    "selected_guest_execs": 3900,
+    "shards": 60,
+    "transport_capture": {
+      "category": "b02-full-scheduled-kernel-wave-r3",
+      "exit_code": 0,
+      "git_commit": null,
+      "raw_hashes": {
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "d7c8fc0ecedd946011d90255acb642c3d1eaab346b22acc25ecca7be27bc57ce"
+      },
+      "run_id": "20261202T153926-612aa87f64d1",
+      "source_sha256_after": "e664a06f43733019d5233a31add12ad7e67b452288c72fc2ea3b00a4157cd279",
+      "source_sha256_before": "e664a06f43733019d5233a31add12ad7e67b452288c72fc2ea3b00a4157cd279",
+      "status": "PASS"
+    },
+    "trusted_launcher_execs": 8,
+    "unrun": 0,
+    "wait4_scope": "Selected direct child lifetime, including pre-exec and Linux descendant accounting",
+    "warmup_jobs": 900,
+    "windows": 2460
+  },
   "guest_rusage_lifecycle_cases": {
     "capture": {
       "category": "rusage-benign-fixed-cases-r2",
@@ -309,11 +1173,10 @@
     ]
   },
   "remaining_scope": [
-    "Scheduled B-02 execution-only timing and per-process accounting",
     "Stable-host confirmation and remaining locked benchmark coverage",
     "Ownership and cause of the measured anonymous residency growth in B-06"
   ],
-  "schema_version": 6,
+  "schema_version": 7,
   "scope": "Index of separately captured benchmark populations and an offline analyzer control",
   "status": "PARTIAL",
   "task": "T-080",

@@ -52,9 +52,26 @@ Three additional fixed native cases observed a selected exit 23, a selected SIGI
 
 ### Kernel execution timing smoke
 
-A separate approved native summary measured 71,086 ns from Linux `sched_process_exec` to its matched `sched_process_exit` on `CLOCK_MONOTONIC`. The cgroup-scoped collector covered all 20 online CPUs and recorded one exec, three scope exits and zero losses. The durable result verified count 4 and sum 16, and teardown found an empty job cgroup. This is one fixed summary observation. Scheduled B-02 Rust aggregation timing and per-process accounting remain open. [Captured clock evidence](verification/tasks/T-080.json)
+A separate approved native summary measured 71,086 ns from Linux `sched_process_exec` to its matched `sched_process_exit` on `CLOCK_MONOTONIC`. The cgroup-scoped collector covered all 20 online CPUs and recorded one exec, three scope exits and zero losses. The durable result verified count 4 and sum 16, and teardown found an empty job cgroup. This is one fixed summary observation. [Captured clock evidence](verification/tasks/T-080.json)
 
 A separate native Rust smoke verified five results on the same seeded 16 KiB input, with one request in the first collector window and four in the second. The five matched kernel execution intervals ranged from 92,071 to 144,037 ns. Each job also had authenticated selected-child `wait4` counters. Both windows captured all 20 online CPUs with zero losses, and teardown found no owned job groups. The observed peak execution overlap was one in each window. These fixed observations sit outside the scheduled populations. [Captured Rust wave evidence](verification/tasks/T-080.json)
+
+### Scheduled Rust kernel timing and wait4
+
+The separate opt-in release completed 900 warmups and 3,000 measured jobs across five seeds. Replay verified all 3,900 results and 2,460 collector windows across 60 shards, with zero failed or unrun jobs and zero kernel or observer loss. The collector covered 20 online CPUs. Replay checked 98,400 per-CPU event counters, 3,900 selected guest execs, eight trusted launcher execs and 11,700 scoped exits. Teardown found no owned job groups. [Captured scheduled evidence](verification/tasks/T-080.json)
+
+| Input | Submission width | Measured jobs | Kernel p50 / p95 / p99 | Submit-to-terminal p50 / p95 / p99 |
+|---|---:|---:|---:|---:|
+| 16 KiB | 1 | 500 | 0.087 / 0.135 / 0.264 ms | 65.590 / 84.388 / 93.130 ms |
+| 16 KiB | 4 | 500 | 0.081 / 0.123 / 0.220 ms | 87.647 / 140.028 / 174.472 ms |
+| 1 MiB | 1 | 500 | 2.103 / 3.084 / 5.907 ms | 66.901 / 85.968 / 95.139 ms |
+| 1 MiB | 4 | 500 | 2.103 / 2.727 / 3.330 ms | 93.506 / 186.967 / 204.973 ms |
+| 8 MiB | 1 | 500 | 16.383 / 19.720 / 25.335 ms | 89.859 / 109.169 / 126.157 ms |
+| 8 MiB | 4 | 500 | 16.696 / 20.029 / 24.115 ms | 155.833 / 235.001 / 256.800 ms |
+
+Kernel timing measures selected guest exec through its matched kernel exit. The client interval includes admission and result publication. Each verified job has selected-child `wait4` CPU and high-water RSS plus separate cgroup CPU and memory accounting. Width-four submission produced peak execution overlap of one in 506 windows and two in four windows.
+
+Three earlier kernel-clock schedule attempts exited nonzero. They remain separate from the measured population. Full AC-021 remains open, including the unexplained late supervisor RSS growth in B-06.
 
 ## Native cancellation
 

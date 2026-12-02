@@ -357,9 +357,12 @@ The measurement found positive RSS slopes. [Native retention measurements](../BE
 ## Remaining measurements
 
 The original C fixture certifies count and sum. The separate Rust B-02 campaign
-certifies count, sum, min and max with its fixed linked fixture. Comparable
-execution-end, CPU and peak-memory clocks remain open. Fresh shards reset
-supervisor caches and introduce cold-state effects.
+certifies count, sum, min and max with its fixed linked fixture. A separate
+instrumented schedule measured matched kernel exec/exit intervals and authenticated
+selected-child `wait4` counters for 3,900 jobs. Its evidence keeps kernel timing,
+client-observed timing, high-water RSS and cgroup resource measurements separate.
+Fresh shards reset supervisor caches and introduce cold-state effects.
+[Scheduled clock and accounting results](../BENCHMARKS.md#scheduled-rust-kernel-timing-and-wait4)
 
 `capacity.py` captures four fixed resource and admission profiles. The full mode
 runs thirty repetitions per profile. `analyze_capacity.py` checks the complete

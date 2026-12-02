@@ -10,6 +10,17 @@ pub(super) struct Observation {
     pub(super) metrics: Option<Metrics>,
 }
 
+// Facts captured before the owned stop closes control or sends any signal.
+// This context changes optional evidence only, never cleanup authority.
+pub(super) enum StopContext {
+    Forced,
+    NormalCleanup {
+        control_closed: bool,
+        launcher_success: bool,
+        streams_closed: bool,
+    },
+}
+
 pub(super) struct ExitContext {
     pub(super) released: bool,
     pub(super) ready_pid: Option<u32>,
@@ -53,6 +64,19 @@ impl PendingExit {
     pub(super) fn invalidate_metrics(&mut self) {
         if let Some(row) = self.row.as_mut() {
             row.metrics = None;
+        }
+    }
+
+    pub(super) fn on_stop(&mut self, context: StopContext) {
+        if !matches!(
+            context,
+            StopContext::NormalCleanup {
+                control_closed: true,
+                launcher_success: true,
+                streams_closed: true,
+            }
+        ) {
+            self.invalidate_metrics();
         }
     }
 
