@@ -24,6 +24,25 @@ const RESOLVE: ResolveFlags = ResolveFlags::BENEATH
 #[path = "../../../tests/fault/retention.rs"]
 mod faults;
 
+// Verification changes only the result of the exclusive marker-create call.
+// The normal-build macro expands to the original syscall expression unchanged.
+#[cfg(all(test, feature = "native-verification"))]
+macro_rules! create_eviction_marker {
+    ($operation:expr) => {
+        match faults::before("marker create") {
+            Ok(()) => ($operation).map_err(io::Error::from),
+            Err(error) => Err(error),
+        }
+    };
+}
+
+#[cfg(not(all(test, feature = "native-verification")))]
+macro_rules! create_eviction_marker {
+    ($operation:expr) => {
+        $operation
+    };
+}
+
 fn bad(detail: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, detail)
 }
@@ -363,7 +382,7 @@ impl Retention {
                     return Err(bad("invalid result eviction digest"));
                 }
                 // Never overwrite uncertain/partial bytes from a previous call.
-                let mut file = File::from(fs::openat2(
+                let mut file = File::from(create_eviction_marker!(fs::openat2(
                     &self.root,
                     id.as_str(),
                     OFlags::RDWR
@@ -373,7 +392,7 @@ impl Retention {
                         | OFlags::NONBLOCK,
                     Mode::RUSR | Mode::WUSR,
                     RESOLVE,
-                )?);
+                ))?);
                 #[cfg(all(test, feature = "native-verification"))]
                 faults::before_marker_write(&mut file, digest.as_bytes())?;
                 file.write_all(digest.as_bytes())?;

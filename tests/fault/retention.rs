@@ -594,3 +594,166 @@ fn recursive_cleanup_errors_follow_marker_confirmation_and_preserve_prior_result
         println!("retention_cleanup fault={site:?} marker_confirmed_before_delete=true returned_eio=true prior_unchanged=true restart_reconciled=true");
     }
 }
+
+// Break caught: acknowledging eviction when exclusive marker creation failed.
+// Only ordinary modeled I/O on owned fixtures; no kernel EIO or power-loss claim.
+#[test]
+fn marker_create_eio_preserves_results_accounting_and_allows_real_retry() {
+    let mut fixture = Fixture::new("create", true);
+    // Select the intended oldest result without depending on wall-clock order.
+    fixture.retention.kept.get_mut(TARGET).unwrap().committed = std::time::UNIX_EPOCH;
+    fixture.retention.kept.get_mut(PRIOR).unwrap().committed =
+        std::time::UNIX_EPOCH + std::time::Duration::from_secs(1);
+    assert_eq!(fixture.retention.kept.len(), 2);
+    assert!(fixture.retention.confirmed.is_empty());
+    let retained = fixture
+        .retention
+        .kept
+        .values()
+        .map(|entry| entry.bytes)
+        .sum::<u64>();
+    assert!(retained + PRESSURE as u64 * RESERVATION > MAX_BYTES);
+    assert!(fixture.retention.kept[PRIOR].bytes + PRESSURE as u64 * RESERVATION <= MAX_BYTES);
+    let accounting = |retention: &Retention| {
+        retention
+            .kept
+            .iter()
+            .map(|(id, entry)| {
+                (
+                    id.clone(),
+                    (
+                        entry.bytes,
+                        entry.committed,
+                        Arc::strong_count(&entry.readers),
+                    ),
+                )
+            })
+            .collect::<BTreeMap<_, _>>()
+    };
+    let before_accounting = accounting(&fixture.retention);
+    let before_state = snapshot(&fixture.state);
+    let before_records = snapshot(&fixture.state.join("records"));
+    let before_prior = snapshot(&fixture.state.join("results").join(PRIOR));
+    let marker = fixture.state.join("evicted").join(TARGET);
+    assert_eq!(
+        std::fs::symlink_metadata(&marker).unwrap_err().kind(),
+        io::ErrorKind::NotFound
+    );
+
+    let guard = Guard::arm(Some("marker create"));
+    let error = fixture
+        .retention
+        .make_room(&fixture.publisher, &fixture.records, PRESSURE)
+        .expect_err("make_room acknowledged modeled marker-create EIO");
+    exact_eio(error, &guard);
+    assert_eq!(guard.trace(), vec!["marker create"]);
+    assert_eq!(snapshot(&fixture.state), before_state);
+    assert_eq!(accounting(&fixture.retention), before_accounting);
+    assert!(fixture.retention.confirmed.is_empty());
+    assert_eq!(
+        std::fs::symlink_metadata(&marker).unwrap_err().kind(),
+        io::ErrorKind::NotFound
+    );
+    assert!(!fixture
+        .retention
+        .evicted(TARGET, &fixture.target.result_digest)
+        .unwrap());
+    let pin = fixture.retention.pin(TARGET).unwrap();
+    assert_eq!(
+        fixture
+            .publisher
+            .read_result(TARGET, &fixture.target.result_digest)
+            .unwrap()
+            .result_digest,
+        fixture.target.result_digest
+    );
+    assert_eq!(
+        fixture
+            .publisher
+            .read_stream(TARGET, &fixture.target.result_digest, Stream::Stdout)
+            .unwrap(),
+        b"committed bytes"
+    );
+    drop(pin);
+    fixture.prior_readable();
+    assert!(!fixture.publisher.is_frozen());
+    assert_eq!(accounting(&fixture.retention), before_accounting);
+    drop(guard);
+
+    // No marker exists after creation EIO. This retry must execute the real
+    // exclusive create, complete marker write/file+directory sync, then cleanup.
+    let guard = Guard::arm(None);
+    fixture
+        .retention
+        .make_room(&fixture.publisher, &fixture.records, PRESSURE)
+        .unwrap();
+    let trace = guard.trace();
+    assert_eq!(
+        &trace[..4],
+        &[
+            "marker create",
+            "marker write",
+            "marker file fsync",
+            "marker directory fsync"
+        ]
+    );
+    let first_unlink = trace
+        .iter()
+        .position(|site| site.contains("unlink"))
+        .unwrap();
+    assert!(first_unlink >= 4);
+    assert!(!guard.consumed());
+    assert_eq!(
+        std::fs::read(&marker).unwrap(),
+        fixture.target.result_digest.as_bytes()
+    );
+    let marker_metadata = std::fs::symlink_metadata(&marker).unwrap();
+    assert!(marker_metadata.is_file());
+    assert_eq!(marker_metadata.uid(), rustix::process::geteuid().as_raw());
+    assert_eq!(marker_metadata.mode() & 0o7777, 0o600);
+    assert_eq!(marker_metadata.nlink(), 1);
+    assert_eq!(marker_metadata.len(), 64);
+    let names_in = |path: &Path| {
+        let mut names = std::fs::read_dir(path)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect::<Vec<_>>();
+        names.sort();
+        names
+    };
+    assert_eq!(names_in(&fixture.state.join("results")), vec![PRIOR]);
+    assert_eq!(names_in(&fixture.state.join("evicted")), vec![TARGET]);
+    assert!(fixture
+        .retention
+        .evicted(TARGET, &fixture.target.result_digest)
+        .unwrap());
+    assert!(fixture.retention.pin(TARGET).is_err());
+    assert_eq!(fixture.retention.kept.len(), 1);
+    assert!(fixture.retention.kept.contains_key(PRIOR));
+    assert_eq!(fixture.retention.confirmed.len(), 1);
+    assert!(fixture.retention.confirmed.contains_key(TARGET));
+    assert_eq!(snapshot(&fixture.state.join("records")), before_records);
+    assert_eq!(
+        snapshot(&fixture.state.join("results").join(PRIOR)),
+        before_prior
+    );
+    fixture.prior_readable();
+    println!(
+        "{}",
+        json!({
+            "case": "retention_marker_create",
+            "fault_mode": "modeled_EIO_before_openat2",
+            "returned_eio": true,
+            "failed_call_acknowledged": false,
+            "failed_call_state_unchanged": true,
+            "failed_call_accounting_unchanged": true,
+            "failed_call_marker_absent": true,
+            "prior_result_readable": true,
+            "retry_create_write_sync_cleanup": "real_owned_IO",
+            "retry_evicted_only": TARGET,
+            "journal_bytes_unchanged": true,
+            "kernel_generated_eio": false,
+            "physical_power_loss": "not_tested"
+        })
+    );
+}

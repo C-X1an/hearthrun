@@ -131,10 +131,96 @@
         "scope": "fresh Publisher initialization and ordered modeled sync faults"
       },
       "remaining_scope": [
-        "Remaining result-retention and Publisher persistence paths",
+        "Remaining startup creation and other untested publication paths",
         "Complete locked publication-point coverage",
         "Kernel-generated I/O errors beyond recorded filesystem pressure"
       ],
+      "retention_marker_create": {
+        "behavior_control": [
+          {
+            "category": "eviction-marker-correct-exact",
+            "exit_code": 0,
+            "git_commit": null,
+            "raw_hashes": {
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdout": "f243eca58423dc2f7bf8738e8ce1f0827fca80cddfc9e096bf72f0953722391b"
+            },
+            "run_id": "20261202T200505-cbafd920279d",
+            "source_sha256_after": "462fce6a0da54920a615394967e2a299407b693da2d7221023c43abdd0d64864",
+            "source_sha256_before": "462fce6a0da54920a615394967e2a299407b693da2d7221023c43abdd0d64864",
+            "status": "PASS"
+          },
+          {
+            "category": "eviction-marker-false-ack-exact",
+            "exit_code": 101,
+            "git_commit": null,
+            "raw_hashes": {
+              "stderr": "49cb846ed05153c0cd14aaff71a90c5601d1cee1610712255f35f1351f843ffd",
+              "stdout": "1abed59d11972f4186c039b5a9d8198b5ac4df9d974039e253e2f6871825410b"
+            },
+            "run_id": "20261202T200522-208cd9c126c0",
+            "source_sha256_after": "5467df80fe52f750f30ce0c600dced1bceabfe90ca9d5975e347e611247409bf",
+            "source_sha256_before": "5467df80fe52f750f30ce0c600dced1bceabfe90ca9d5975e347e611247409bf",
+            "status": "FAIL"
+          },
+          {
+            "category": "eviction-marker-restored-exact",
+            "exit_code": 0,
+            "git_commit": null,
+            "raw_hashes": {
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdout": "e5e1ef65598b109798f80e24001f93e7d29e353a703c1d3dd3bf6c7bfa240631"
+            },
+            "run_id": "20261202T200540-0de4f61f8229",
+            "source_sha256_after": "462fce6a0da54920a615394967e2a299407b693da2d7221023c43abdd0d64864",
+            "source_sha256_before": "462fce6a0da54920a615394967e2a299407b693da2d7221023c43abdd0d64864",
+            "status": "PASS"
+          }
+        ],
+        "original_without_create_fault_seam": {
+          "category": "eviction-marker-original-exact",
+          "exit_code": 101,
+          "git_commit": null,
+          "raw_hashes": {
+            "stderr": "823fd4b641710723fcf20be4c5d1dcb7afb3b17353e607202ae7fd8e050453b7",
+            "stdout": "1abed59d11972f4186c039b5a9d8198b5ac4df9d974039e253e2f6871825410b"
+          },
+          "run_id": "20261202T200440-135ae377f746",
+          "source_sha256_after": "50775318797465351861e689264df9b0f429ef889d87d26719051cf80f668a3d",
+          "source_sha256_before": "50775318797465351861e689264df9b0f429ef889d87d26719051cf80f668a3d",
+          "status": "FAIL"
+        },
+        "regression_suites": [
+          {
+            "category": "eviction-marker-correct-suite",
+            "exit_code": 0,
+            "git_commit": null,
+            "raw_hashes": {
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdout": "3dea9629b6f83972fe13a55d06054278e9911bd78fabd81f09bbe723fd5efdd4"
+            },
+            "run_id": "20261202T200505-1e24a8e3dfdf",
+            "source_sha256_after": "462fce6a0da54920a615394967e2a299407b693da2d7221023c43abdd0d64864",
+            "source_sha256_before": "462fce6a0da54920a615394967e2a299407b693da2d7221023c43abdd0d64864",
+            "status": "PASS"
+          },
+          {
+            "category": "eviction-marker-restored-suite",
+            "exit_code": 0,
+            "git_commit": null,
+            "raw_hashes": {
+              "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdout": "19c2cc49d89f053b58379b44a7f25be48f6912822c5cd7657590205ce9912b20"
+            },
+            "run_id": "20261202T200540-4897f5beff9b",
+            "source_sha256_after": "462fce6a0da54920a615394967e2a299407b693da2d7221023c43abdd0d64864",
+            "source_sha256_before": "462fce6a0da54920a615394967e2a299407b693da2d7221023c43abdd0d64864",
+            "status": "PASS"
+          }
+        ],
+        "retention_cases_per_suite": 8,
+        "scope": "modeled EIO returned from owned exclusive marker creation, followed by real owned retry"
+      },
       "retention_repair": {
         "baseline": {
           "category": "retention-marker-baseline-red",
@@ -412,7 +498,7 @@
       "status": "PASS"
     }
   },
-  "schema_version": 4,
+  "schema_version": 5,
   "scope": "Historical captures for each individually identified source snapshot",
   "status": "PARTIAL",
   "task": "T-050"
