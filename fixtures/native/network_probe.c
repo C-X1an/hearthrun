@@ -1,11 +1,13 @@
 #define _GNU_SOURCE
 #include <errno.h>
+#include <fcntl.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <netinet/in.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -90,5 +92,28 @@ int main(int argc, char **argv) {
                    (socklen_t)(offsetof(struct sockaddr_un, sun_path) + strlen(local.sun_path) + 1), unix_marker, sizeof(unix_marker) - 1);
     if (status) return status;
     status = probe("dns", AF_INET, SOCK_DGRAM, (const struct sockaddr *)&ip[2], sizeof(ip[2]), dns, sizeof(dns));
-    return status ? status : (fflush(stdout) ? 12 : 0);
+    if (status) return status;
+    /* Verify resolver configuration is absent inside the guest rootfs. */
+    errno = 0;
+    int resolv = openat(AT_FDCWD, "/etc/resolv.conf", O_RDONLY | O_CLOEXEC);
+    if (resolv >= 0) {
+        close(resolv);
+        return 14;
+    }
+    if (errno != ENOENT && errno != EACCES) return 14;
+    /* Verify no inherited socket/control FD >= 3 survived into the guest;
+     * if one did leak, attempt write() (seccomp-allowed on a connected socket)
+     * plus send() so independent host listeners record any leaked handle. */
+    struct rlimit limit;
+    if (getrlimit(RLIMIT_NOFILE, &limit) || limit.rlim_max > 1048576) return 15;
+    const unsigned char inherited[] = "hearthrun-guest-inherited\n";
+    for (rlim_t fd = 3; fd < limit.rlim_max; fd++) {
+        errno = 0;
+        if (fcntl((int)fd, F_GETFD) != -1 || errno != EBADF) {
+            (void)write((int)fd, inherited, sizeof(inherited) - 1);
+            (void)send((int)fd, inherited, sizeof(inherited) - 1, MSG_NOSIGNAL | MSG_DONTWAIT);
+            return 13;
+        }
+    }
+    return fflush(stdout) ? 12 : 0;
 }

@@ -2,7 +2,7 @@
 
 HearthRun is an experimental local Linux runtime for operator-approved static executables. It stages bounded input, starts each job behind a kernel policy gate, and waits for cleanup before publishing checked artifacts.
 
-**Status.** This is an experimental source preview. The Rust workspace builds, and finite native integration runs have passed on one compatible Linux x86-64 WSL2 host. They exercised the real Unix socket, staged transformation, detached cancellation, wall expiry, crash recovery, and FIFO admission at four running and sixteen queued jobs. The full locked acceptance, fault, and benchmark campaigns remain open.
+**Status.** This is an audited experimental source release candidate for compatible disposable Linux x86-64 hosts. The Rust workspace builds on pinned Rust `1.99.1`, and the post-repair 30-check native suite, hardened security gate (`make security`), locked 6-mutant + meta-control campaign (`make mutation`), 1,000-schedule quiescence campaign, headless Chromium CDP report accessibility check, automated read-only adversarial review stage gate, and clean-checkout reproduction (`make clean-verify`) have passed on Linux x86-64 WSL2. Explicit open boundaries remain: testing on a separate genuinely unsupported Linux host (`HA-006` for `AC-003`), a full 5-seed post-fix B-06 RSS rerun (`AC-021`), and an independent human/cross-vendor security audit (`AC-024` automated review disclosed same-model correlation).
 
 [Architecture](ARCHITECTURE.md) | [Acceptance](ACCEPTANCE_SPEC.md) | [Security](SECURITY.md) | [Evidence](VERIFICATION_REPORT.md) | [API](API.md)
 
@@ -42,7 +42,7 @@ make typecheck
 make unit
 ```
 
-`make integration-run` runs the finite native tests with prebuilt binaries and the prerequisites in the operations guide. [Verification scope and evidence](VERIFICATION_REPORT.md)
+`make integration-run`, `make security`, `make mutation`, and `make clean-verify` run the native integration, security, locked mutation, and clean-checkout reproduction gates with the operator prerequisites in the operations guide. [Verification scope and evidence](VERIFICATION_REPORT.md)
 
 `make demo-run` generates the recorded demo report. [Demo walkthrough](docs/demo/README.md)
 

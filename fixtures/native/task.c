@@ -118,7 +118,19 @@ static int hold_detached(void) {
     return 0;
 }
 
+static int write_sentinel(void) {
+    const char stdout_marker[] = "sentinel-exec-entered\n";
+    ssize_t out = write(STDOUT_FILENO, stdout_marker, sizeof(stdout_marker) - 1);
+    int fd = openat(AT_FDCWD, "/out/sentinel.txt", O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    if (fd < 0) _exit(40);
+    const char marker[] = "exec-entered\n";
+    ssize_t n = write(fd, marker, sizeof(marker) - 1);
+    int closed = close(fd);
+    _exit(out == (ssize_t)(sizeof(stdout_marker) - 1) && n == (ssize_t)(sizeof(marker) - 1) && closed == 0 ? 0 : 41);
+}
+
 int main(int argc, char **argv, char **environment) {
+    if (argc == 2 && !strcmp(argv[1], "sentinel")) return write_sentinel();
     if (argc == 1 || (argc == 2 && !strcmp(argv[1], "summary"))) return summarize();
     if (argc == 2 && !strcmp(argv[1], "empty")) return 0;
     if (argc == 3 && !strcmp(argv[1], "check")) return verify_isolation(argv[2], environment);

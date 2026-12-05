@@ -143,3 +143,17 @@ A separate campaign passed 5,000 jobs and all five seed teardowns. Archive repla
 From jobs 500 to 1,000, anonymous RSS grew by 6,119,424–6,553,600 bytes per seed. Shared-memory RSS stayed flat. File RSS decreased by 4,096 bytes in one seed and stayed flat in the other four. Rollup anonymous and private-dirty deltas agreed with the anonymous status deltas. The 126-snapshot late RSS fits remained positive at 12,382–12,951 bytes per job.
 
 The status and rollup values are sequential kernel observations. They locate the new increase in anonymous residency and leave live-object, allocator and other ownership attribution open. An earlier interrupted diagnostic campaign preserved 4,000 passing jobs, 1,000 unrun jobs and 16 matched checkpoints. The completed campaign is a separate population. AC-021 remains partial.
+
+### Post-fix event-ring pruning measurement (Seed 0)
+
+After switching `Scheduler` event rings to compact typed entries and pruning evicted terminal jobs' event rings on result eviction (`Scheduler::prune_evicted_events`), a release-build B-06 measurement (`20261205T194418-972a7bac0e3e`, preceded by a passing 16-job `b06-smoke` `20261205T194411-d0fd5143bc9f`) completed all 1,000 jobs of Seed 0 before graceful `SIGTERM` stop during Seed 1 (1,900/5,000 jobs executed; Seeds 2–4 unrun; clean zero-cgroup teardown):
+
+| Measurement (Seed 0, 1,000 jobs) | R21 5-seed baseline | Post-fix Seed 0 (`20261205T194418-972a7bac0e3e`) |
+|---|---:|---:|
+| Observed supervisor peak `VmHWM` / RSS | 18,055,168–18,137,088 bytes | 9,125,888 bytes (~8.7 MiB, -50%) |
+| Late `VmRSS` slope (jobs 500–1,000) | 12,623–12,875 bytes/job | +3,953.87 bytes/job (-68.6%) |
+| Late open FD slope | 0 | 0 |
+| Late retained result bytes slope | 0 | 0 |
+| Owned cgroups remaining at teardown | 0 | 0 |
+
+The remaining `+3,953.87 B/job` linear growth up to job 1,000 is bounded by the v1 `MAX_RECORDS = 1,024` durable identity ceiling (`Scheduler.records`, `Retention.confirmed`, and `Store::checked_inventory()` re-reading active record metadata on lookup/write). This single-seed observation does not replace a full post-fix 5-seed B-06 campaign; `AC-021` remains partial until a full 5-seed post-fix run and cross-host matrix are executed.

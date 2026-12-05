@@ -1,0 +1,3 @@
+mkdir -p .work
+python3 scripts/report.py fixtures/report-example.json .work/report.html --illustrative
+ILLUSTRATIVE ONLY: open .work/report.html; no guest was executed.

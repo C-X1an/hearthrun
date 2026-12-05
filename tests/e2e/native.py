@@ -266,13 +266,14 @@ class _StartupSocket:
 class Process:
     """A direct owned child with bounded pipe capture and explicit reaping."""
 
-    def __init__(self, harness: Harness, name: str, argv: list[str], *, gated: bool = False):
+    def __init__(self, harness: Harness, name: str, argv: list[str], *, gated: bool = False, pass_fds: tuple[int, ...] = ()):
         self.harness = harness
         self.name = name
         stdin = subprocess.PIPE if gated else subprocess.DEVNULL
         self.proc = subprocess.Popen(argv, stdin=stdin, stdout=subprocess.PIPE,
                                      stderr=subprocess.PIPE, cwd=harness.work,
-                                     env=harness.environment, start_new_session=True, close_fds=True)
+                                     env=harness.environment, start_new_session=True, close_fds=True,
+                                     pass_fds=pass_fds)
         self.buffers = {"stdout": bytearray(), "stderr": bytearray()}
         self.pipes: dict[int, tuple[str, Any]] = {}
         for label in self.buffers:
@@ -415,13 +416,14 @@ class Harness:
             require(value["error"].get("code") == error, f"expected {error}, observed {value['error'].get('code')}")
         return value["error"]
 
-    def start(self) -> None:
+    def start(self, *, pass_fds: tuple[int, ...] = ()) -> None:
         require(self.server is None or self.server.proc.poll() is not None, "refusing a second active supervisor")
         observed = _StartupSocket(self.state)
         try:
             number = len([child for child in self.children if child.name.startswith("server-")]) + 1
             owner = Process(self, f"server-{number:02d}", [str(self.bin_dir / "hearthrun-supervisor"), "serve",
-                str(self.state), str(self.cgroup_root), str(self.bin_dir / "hearthrun-launcher"), str(self.doctor)])
+                str(self.state), str(self.cgroup_root), str(self.bin_dir / "hearthrun-launcher"), str(self.doctor)],
+                pass_fds=pass_fds)
             self.server = owner
             self.children.append(owner)
             deadline = min(self.deadline, time.monotonic() + 30)

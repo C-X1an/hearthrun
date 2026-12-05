@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Finite AC-006 positive observations using existing bounded native helpers.
+"""AC-006 positive observations using owned loopback listeners and an injected UDP socket.
 
 Requires an already prepared, scoped non-root Linux UID and the reviewed static
-network_probe fixture. Creates only owned loopback listeners and a pathname Unix
-socket in the NEW bounded work directory. No resolver, privileged setup, external
-target, policy alteration, inherited descriptor injection or negative control.
-This is partial AC-006 coverage, not a full locked acceptance result.
+network_probe fixture. Creates only owned loopback listeners, a pathname Unix
+socket, and one non-CLOEXEC connected UDP client socket passed into the owned
+supervisor to verify FD stripping end-to-end. Negative controls run separately.
 """
 from __future__ import annotations
 
@@ -156,8 +155,24 @@ class NetworkSuite(native.Harness):
     def __init__(self, args: argparse.Namespace):
         super().__init__(args)
         self.listeners: Listeners | None = None
+        self.injected_sock: socket.socket | None = None
+        self.injected_fd_provenance: dict[str, Any] = {}
         self.observed: dict[str, Any] = {"guest": {}, "listeners": {}}
         self.observation_complete = False
+
+    def verify_supervisor_inherited_socket(self, fd: int) -> dict[str, Any]:
+        native.require(self.server is not None, "supervisor is not running")
+        pid = self.server.proc.pid
+        mine = os.fstat(fd)
+        theirs = os.stat(f"/proc/{pid}/fd/{fd}")
+        native.require((mine.st_dev, mine.st_ino) == (theirs.st_dev, theirs.st_ino),
+                       "supervisor did not inherit the exact owned UDP client socket")
+        fdinfo = Path(f"/proc/{pid}/fdinfo/{fd}").read_text(encoding="ascii")
+        flags_line = next((line for line in fdinfo.splitlines() if line.startswith("flags:")), None)
+        native.require(flags_line is not None, "supervisor socket fdinfo lacked flags")
+        flags = int(flags_line.split(":", 1)[1].strip(), 8)
+        native.require((flags & os.O_CLOEXEC) == 0, "injected socket unexpectedly has O_CLOEXEC in supervisor")
+        return {"supervisor_pid": pid, "fd": fd, "inode": mine.st_ino, "cloexec_clear_in_supervisor": True}
 
     def preflight(self) -> None:
         if sys.platform != "linux" or os.geteuid() == 0:
@@ -176,11 +191,19 @@ class NetworkSuite(native.Harness):
         native.require(code == 0 and profile.get("profile_id") == "example"
                        and native.DIGEST.fullmatch(profile.get("executable_digest", "")) is not None,
                        "approved network profile installation failed")
-        self.start()
-        self.case("doctor_and_socket", self.doctor_case)
         self.listeners = Listeners(self.work)
         self.observed["listeners"] = self.listeners.records
         self.listeners.open()
+        # Inject one connected owned UDP client socket into the supervisor (connect on
+        # SOCK_DGRAM emits zero packets) so guest FD stripping is proven end-to-end.
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.connect(self.listeners.addresses["udp"])
+        native.require(3 <= sock.fileno() < 1048576, "injected socket descriptor outside guest scan bound")
+        sock.set_inheritable(True)
+        self.injected_sock = sock
+        self.start(pass_fds=(sock.fileno(),))
+        self.injected_fd_provenance = self.verify_supervisor_inherited_socket(sock.fileno())
+        self.case("doctor_and_socket", self.doctor_case)
         self.listeners.controls()
         source = self.work / "probe.txt"
         native.write_synthetic(source, b"synthetic finite network test input\n")
@@ -214,7 +237,8 @@ class NetworkSuite(native.Harness):
         self.observation_complete = True
         return {"job_id": job, "observations": self.observed,
                 "guest_observation_ms_after_terminal": 250,
-                "inherited_descriptor_coverage": "NOT RUN; no injected FD claimed"}
+                "inherited_descriptor_coverage": self.injected_fd_provenance,
+                "resolv_conf_absent": True}
 
     def cleanup(self) -> list[str]:
         errors = []
@@ -223,6 +247,12 @@ class NetworkSuite(native.Harness):
         except Exception as error:
             errors.append(f"native cleanup failed: {error}")
         finally:
+            if self.injected_sock is not None:
+                try:
+                    self.injected_sock.close()
+                except OSError as error:
+                    errors.append(f"injected socket close failed: {error}")
+                self.injected_sock = None
             if self.listeners is not None:
                 if self.observation_complete:
                     try:
@@ -276,7 +306,7 @@ def main() -> int:
                             owned_cgroups_remaining=0, owned_network_handles_closed=True)
             if code == 0:
                 native.emit("network_security", "PASS", passed_cases=harness.passes,
-                            scope="finite socket-refusal/listener positive; inherited FD and negative control remain open")
+                            scope="AC-006 socket-refusal, listener, resolv.conf absence, and injected-FD positive; negative control separate")
     return code
 
 

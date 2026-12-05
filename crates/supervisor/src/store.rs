@@ -52,6 +52,13 @@ const INSTANCE_NAME: &str = "instance.json";
 const RECORDS_NAME: &str = "records";
 const CATALOG_NAME: &str = "catalog.json";
 
+struct WritePlan {
+    bytes: Vec<u8>,
+    prior_identity: Option<Identity>,
+    new_catalog: Option<Vec<u8>>,
+    catalog_identity: Identity,
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ErrorKind {
     Locked,
@@ -454,6 +461,11 @@ impl Store {
             (false, false) => {
                 require_initially_empty(&directory)?;
                 let instance_id = random_id()?;
+                #[cfg(all(test, feature = "native-verification"))]
+                operation(
+                    journal_faults::before_records_dir_create(),
+                    "cannot create records directory",
+                )?;
                 operation(
                     fs::mkdirat(&directory, RECORDS_NAME, Mode::RWXU),
                     "cannot create records directory",
@@ -585,6 +597,13 @@ impl Store {
         Ok(None)
     }
 
+    /// Read-only preflight check for whether `record` can be durably written
+    /// without violating `MAX_RECORDS`, `MAX_RETAINED_BYTES`, `MAX_METADATA_BYTES`,
+    /// or request-identity uniqueness. Performs zero disk mutations.
+    pub fn check_capacity(&self, record: &JobRecord) -> Result<()> {
+        self.plan_write(record).map(|_| ())
+    }
+
     /// A successful return follows file fsync, atomic rename, and directory
     /// fsync. A failure after mutation freezes the Store, preserves uncertainty,
     /// and must stop admission. It never retries an execution or claims success.
@@ -592,11 +611,7 @@ impl Store {
         self.write_with_directory_sync(record, |dir| fs::fsync(dir))
     }
 
-    fn write_with_directory_sync(
-        &mut self,
-        record: &JobRecord,
-        mut sync: impl FnMut(&OwnedFd) -> rustix::io::Result<()>,
-    ) -> Result<()> {
+    fn plan_write(&self, record: &JobRecord) -> Result<WritePlan> {
         if self.frozen.get() {
             return Err(StoreError::new(
                 ErrorKind::IoUncertain,
@@ -678,6 +693,25 @@ impl Store {
                 "retained metadata byte budget is full",
             ));
         }
+        Ok(WritePlan {
+            bytes,
+            prior_identity,
+            new_catalog,
+            catalog_identity: inventory.catalog_identity,
+        })
+    }
+
+    fn write_with_directory_sync(
+        &mut self,
+        record: &JobRecord,
+        mut sync: impl FnMut(&OwnedFd) -> rustix::io::Result<()>,
+    ) -> Result<()> {
+        let WritePlan {
+            bytes,
+            prior_identity,
+            new_catalog,
+            catalog_identity,
+        } = self.plan_write(record)?;
         let name = format!("{}.json", record.job_id);
         let outcome = (|| {
             atomic_write_with_directory_sync(
@@ -695,7 +729,7 @@ impl Store {
                     &self.records_directory,
                     CATALOG_NAME,
                     &catalog,
-                    Some(inventory.catalog_identity),
+                    Some(catalog_identity),
                     self.owner_uid,
                     &mut sync,
                 )?;
@@ -1158,6 +1192,11 @@ fn validate_directory(fd: &OwnedFd, uid: u32) -> Result<()> {
 
 fn open_lock(directory: &OwnedFd, uid: u32) -> Result<OwnedFd> {
     let flags = OFlags::RDWR | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK;
+    #[cfg(all(test, feature = "native-verification"))]
+    operation(
+        journal_faults::before_lock_create(),
+        "cannot create state lock",
+    )?;
     let (fd, created) = match fs::openat2(
         directory,
         LOCK_NAME,
@@ -1343,6 +1382,11 @@ fn atomic_write_with_directory_sync(
         return Err(invalid_record("metadata write exceeds byte bound"));
     }
     let temporary = format!(".tmp-{}.json", random_id()?);
+    #[cfg(all(test, feature = "native-verification"))]
+    operation(
+        journal_faults::before_temporary_create(final_name),
+        "cannot exclusively create metadata temporary",
+    )?;
     let fd = operation(
         fs::openat2(
             directory,

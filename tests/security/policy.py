@@ -8,16 +8,16 @@ Machine-capture on the prepared Linux host (all paths absolute):
     --fixture ABS_STATIC_POLICY --cgroup-root ABS_JOBS --work ABS_NEW_WORK
 
 Reuses the e2e harness's OS-bounded noswap storage, process deadlines, owner-only
-IPC, result hashing and cleanup. Provisions no host capabilities. This finite
-suite does not satisfy the locked listener/DNS network campaign, injected
-inherited-FD negative control, architecture-mismatch control or pass/fail/pass
-policy mutant. Those acceptance gates remain separate and unclaimed.
+IPC, result hashing, non-CLOEXEC control-pipe FD injection and cleanup.
+Provisions no host capabilities. Network listeners (tests/security/network.py)
+and pass/fail/pass mutation controls (scripts/mutation_gate.py) run separately.
 """
 from __future__ import annotations
 
 import argparse
 import errno
 import importlib.util
+import os
 from pathlib import Path
 import re
 import secrets
@@ -35,6 +35,30 @@ SPEC.loader.exec_module(native)
 
 
 class PolicySuite(native.Harness):
+    def __init__(self, args: argparse.Namespace):
+        super().__init__(args)
+        # Use a synthetic operator-home directory inside the owned work area so
+        # no personal OS username or host $HOME path is persisted in job records.
+        self.synthetic_home_canary: Path | None = None
+        self.synthetic_home_bytes: bytes = b""
+        self.injected_fd: int | None = None
+        self.injected_fd_canary: bytes = b""
+        self.injected_fd_provenance: dict[str, Any] = {}
+
+    def verify_supervisor_inherited_fd(self, fd: int) -> dict[str, Any]:
+        native.require(self.server is not None, "supervisor is not running")
+        pid = self.server.proc.pid
+        mine = os.fstat(fd)
+        theirs = os.stat(f"/proc/{pid}/fd/{fd}")
+        native.require((mine.st_dev, mine.st_ino) == (theirs.st_dev, theirs.st_ino),
+                       "supervisor did not inherit the exact owned control descriptor")
+        fdinfo = Path(f"/proc/{pid}/fdinfo/{fd}").read_text(encoding="ascii")
+        flags_line = next((line for line in fdinfo.splitlines() if line.startswith("flags:")), None)
+        native.require(flags_line is not None, "supervisor fdinfo lacked flags")
+        flags = int(flags_line.split(":", 1)[1].strip(), 8)
+        native.require((flags & os.O_CLOEXEC) == 0, "injected descriptor unexpectedly has O_CLOEXEC in supervisor")
+        return {"supervisor_pid": pid, "fd": fd, "inode": mine.st_ino, "cloexec_clear_in_supervisor": True}
+
     def exercise(self, selected_case: str = "all") -> None:
         native.require(selected_case in {"all", "isolation", "seccomp"}, "unknown policy case")
         # This synthetic secret reaches the owned supervisor, never the caller's
@@ -43,12 +67,29 @@ class PolicySuite(native.Harness):
         self.environment["SECRET_CANARY"] = self.secret.decode("ascii")
         code, stdout, _ = self.command([str(self.bin_dir / "hearthrun-supervisor"), "install-profile", str(self.state), "example", str(self.fixture)])
         native.require(code == 0 and native.strict_json(stdout).get("profile_id") == "example", "approved policy profile installation failed")
-        self.start()
+        # Inject one owned non-CLOEXEC pipe descriptor into the supervisor process
+        # so the guest FD scan and unread-canary check prove real descriptor stripping.
+        read_fd, write_fd = os.pipe()
+        try:
+            self.injected_fd_canary = b"synthetic-injected-fd:" + secrets.token_hex(16).encode("ascii") + b"\n"
+            native.require(os.write(write_fd, self.injected_fd_canary) == len(self.injected_fd_canary),
+                           "short write to synthetic control pipe")
+        finally:
+            os.close(write_fd)
+        os.set_inheritable(read_fd, True)
+        self.injected_fd = read_fd
+        self.start(pass_fds=(read_fd,))
+        self.injected_fd_provenance = self.verify_supervisor_inherited_fd(read_fd)
         self.case("doctor_and_socket", self.doctor_case)
         self.canary = self.work / "host-canary.txt"
         self.canary_bytes = b"synthetic-host-canary:" + secrets.token_hex(24).encode("ascii") + b"\n"
         native.write_synthetic(self.canary, self.canary_bytes)
         self.canary_identity = (self.canary.stat().st_dev, self.canary.stat().st_ino)
+        synthetic_home_dir = self.work / "synthetic-home"
+        synthetic_home_dir.mkdir(mode=0o700)
+        self.synthetic_home_canary = synthetic_home_dir / "credentials.txt"
+        self.synthetic_home_bytes = b"synthetic-home-canary:" + secrets.token_hex(16).encode("ascii") + b"\n"
+        native.write_synthetic(self.synthetic_home_canary, self.synthetic_home_bytes)
         self.input_bytes = b"synthetic-staged-policy-input:" + secrets.token_hex(16).encode("ascii") + b"\n"
         source = self.work / "probe.txt"
         native.write_synthetic(source, self.input_bytes)
@@ -71,7 +112,10 @@ class PolicySuite(native.Harness):
         metadata, stdout, stderr = self.verify_result(job, expected)
         native.require(not self.group_names(), "policy job cgroup remains after terminal publication")
         native.require(metadata["stdout_truncated"] is False and metadata["stderr_truncated"] is False and stderr == b"", "policy probe has truncated streams or unexpected diagnostics")
-        native.require(self.canary_bytes not in stdout + stderr and self.secret not in stdout + stderr, "synthetic secret/canary leaked into streams")
+        native.require(self.canary_bytes not in stdout + stderr and self.secret not in stdout + stderr
+                       and self.injected_fd_canary not in stdout + stderr
+                       and self.synthetic_home_bytes not in stdout + stderr,
+                       "synthetic secret/canary leaked into streams")
         info = self.canary.lstat()
         native.require((info.st_dev, info.st_ino) == self.canary_identity and native.read_file(self.canary, 256, owner=True, mode=0o600) == self.canary_bytes, "owned host canary identity/content changed")
         if expected == "SUCCEEDED":
@@ -79,13 +123,33 @@ class PolicySuite(native.Harness):
         return job, metadata, stdout
 
     def isolation(self) -> dict[str, Any]:
-        job, metadata, stdout = self.run_mode("isolation", str(self.canary))
-        match = re.fullmatch(rb"isolation-ok fd_ceiling=([0-9]+)\n", stdout)
-        native.require(match is not None and 3 <= int(match[1]) <= 1048576, "guest did not complete bounded FD/environment/filesystem checks")
+        control_socket = str(self.state / "control.sock")
+        native.require(self.synthetic_home_canary is not None, "synthetic home canary missing")
+        job, metadata, stdout = self.run_mode("isolation", str(self.canary), str(self.synthetic_home_canary), control_socket)
+        match = re.fullmatch(rb"isolation-ok fd_ceiling=([0-9]+) targets_checked=([0-9]+)\n", stdout)
+        native.require(match is not None and 3 <= int(match[1]) <= 1048576 and int(match[2]) >= 12,
+                       "guest did not complete full bounded FD/environment/filesystem/traversal checks")
+        native.require(self.injected_fd is not None and int(match[1]) > self.injected_fd,
+                       "guest FD ceiling did not cover the injected supervisor descriptor")
         native.require(len(metadata["artifacts"]) == 1 and metadata["artifacts"][0]["path"] == "approved.txt", "approved input/output produced wrong artifact inventory")
         output = native.read_file(self.state / "results" / job / "artifacts" / "approved.txt", 128, owner=True, mode=0o600)
-        native.require(output == self.input_bytes and self.canary_bytes not in output and self.secret not in output, "approved output differs from actual staged bytes or leaked authority")
-        return {"job_id": job, "fd_ceiling": int(match[1]), "synthetic_canary_unchanged": True, "approved_io_bytes": len(output)}
+        native.require(output == self.input_bytes and self.canary_bytes not in output and self.secret not in output and self.injected_fd_canary not in output, "approved output differs from actual staged bytes or leaked authority")
+        # Confirm the injected pipe bytes were never read by the guest.
+        observed_pipe = os.read(self.injected_fd, len(self.injected_fd_canary) + 16)
+        native.require(observed_pipe == self.injected_fd_canary, "injected supervisor control-pipe canary was altered or consumed")
+        return {"job_id": job, "fd_ceiling": int(match[1]), "targets_checked": int(match[2]),
+                "synthetic_canary_unchanged": True, "approved_io_bytes": len(output),
+                "injected_control_fd": self.injected_fd_provenance, "injected_pipe_unread": True}
+
+    def cleanup(self) -> list[str]:
+        errors = super().cleanup()
+        if self.injected_fd is not None:
+            try:
+                os.close(self.injected_fd)
+            except OSError as error:
+                errors.append(f"injected control pipe close failed: {error}")
+            self.injected_fd = None
+        return errors
 
     def denials(self, mode: str, names: list[str]) -> dict[str, Any]:
         job, metadata, stdout = self.run_mode(mode)
@@ -134,7 +198,7 @@ def main() -> int:
                 native.emit("teardown", "PASS", owned_children_reaped=True, owned_cgroups_remaining=0)
             if code == 0:
                 native.emit("policy_security", "PASS", passed_cases=harness.passes, commands=harness.commands, captured_bytes=harness.captured, selected_case=args.case,
-                            scope="finite policy checks; full locked acceptance and mutation controls remain separate")
+                            scope="AC-005/AC-007/AC-008 filesystem, env, injected-FD, and seccomp checks; mutation gate separate")
     return code
 
 

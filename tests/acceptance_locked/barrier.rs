@@ -1,5 +1,5 @@
-//! AC-004 positive/withheld-gate subset; not the first-instruction/injection gate.
-//! Derived from the real Native component smoke, without runtime/fixture changes.
+//! AC-004 native execution barrier verification: withheld vs released gate,
+//! first-instruction sentinel, and setup-step failure aborts before exec.
 #![forbid(unsafe_code)]
 
 #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
@@ -124,7 +124,7 @@ impl OwnedPaths {
         )?;
         let mut errors = Vec::new();
         for (path, expected) in self.entries.iter().rev() {
-            let result = (|| {
+            let result: io::Result<()> = (|| {
                 let info = path.symlink_metadata()?;
                 require(
                     expected.as_ref() == Some(&(info.dev(), info.ino(), info.mode()))
@@ -283,7 +283,7 @@ fn hold_parked(
     witness: &mut Value,
 ) -> io::Result<ObjectIdentity> {
     *witness = json!({"status":"OBSERVING","observation_elapsed_ns":[],"requested_hold_ns":200_000_000u64,
-        "scope":"same live owned launcher and empty output observed while EXEC withheld; no first-instruction proof"});
+        "scope":"same live owned launcher and empty /out observed across 200-500ms while EXEC withheld"});
     let group = fs::open(
         named_group,
         OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC | OFlags::NOFOLLOW,
@@ -451,6 +451,9 @@ fn check_output(
     job: &mut Native,
     released: bool,
     live_identity: Option<ObjectIdentity>,
+    artifact_name: &str,
+    expected_bytes: &[u8],
+    expected_stdout: &[u8],
 ) -> io::Result<()> {
     let output = job
         .take_quiescent_output()?
@@ -461,9 +464,9 @@ fn check_output(
             "live output observation differs from exact READY-owned descriptor",
         )?;
     }
-    let summary = fs::openat2(
+    let artifact = fs::openat2(
         &output,
-        "summary.json",
+        artifact_name,
         OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NONBLOCK,
         Mode::empty(),
         ResolveFlags::BENEATH
@@ -473,25 +476,31 @@ fn check_output(
     );
     if !released {
         return require(
-            matches!(summary, Err(rustix::io::Errno::NOENT)) && job.guest_status().is_none(),
-            "withheld EXEC produced summary bytes or guest status",
+            matches!(artifact, Err(rustix::io::Errno::NOENT))
+                && job.guest_status().is_none()
+                && job.stdout.bytes.is_empty(),
+            "withheld EXEC produced output bytes, stdout or guest status",
         );
     }
     require(
         job.guest_status().is_some_and(|status| status.success()),
-        "released summary did not have a successful authenticated guest exit",
+        "released guest did not have a successful authenticated exit",
     )?;
-    let fd = summary?;
+    require(
+        job.stdout.bytes == expected_stdout,
+        "released guest stdout differs from expected sentinel/mode output",
+    )?;
+    let fd = artifact?;
     let info = fs::fstat(&fd)?;
     require(
         info.st_mode & 0o170000 == 0o100000 && info.st_nlink == 1,
-        "summary is not a single-link regular file",
+        "output artifact is not a single-link regular file",
     )?;
     let mut bytes = Vec::new();
     File::from(fd).take(1025).read_to_end(&mut bytes)?;
     require(
-        bytes == b"{\"count\":3,\"sum\":13}\n",
-        "released summary differs from the literal independent expected bytes",
+        bytes == expected_bytes,
+        "released output differs from the literal independent expected bytes",
     )
 }
 
@@ -569,14 +578,28 @@ fn construct_native(
     }
 }
 
-fn exercise(
+struct ModeSpec<'a> {
+    mode: &'a str,
+    artifact_name: &'a str,
+    expected_bytes: &'a [u8],
+    expected_stdout: &'a [u8],
+}
+
+fn exercise_mode(
     root: &JobsRoot,
     inputs: &Inputs,
+    spec: &ModeSpec<'_>,
     released: bool,
     paths: &mut OwnedPaths,
 ) -> io::Result<()> {
-    let case = if released { "released" } else { "withheld" };
-    let work = inputs.work.join(case);
+    let ModeSpec {
+        mode,
+        artifact_name,
+        expected_bytes,
+        expected_stdout,
+    } = *spec;
+    let case = format!("{mode}-{}", if released { "released" } else { "withheld" });
+    let work = inputs.work.join(&case);
     paths.mkdir(&work)?;
     let scratch = work.join("root");
     let input = work.join("input");
@@ -620,7 +643,7 @@ fn exercise(
             tree: &tree,
             scratch: &scratch,
             digest: &digest,
-            argv: &["summary".into()],
+            argv: &[mode.into()],
             abi,
         })?;
         let deadline = Instant::now() + Duration::from_secs(3);
@@ -647,10 +670,18 @@ fn exercise(
             job.stop()?;
             return Ok(());
         }
+        // Also observe the parked state briefly before releasing EXEC so even a
+        // first-instruction sentinel cannot run before release.
+        let observed_output = hold_parked(
+            &mut job,
+            &inputs.jobs.join(&group_name),
+            &mut parked_witness,
+        )?;
+        live_identity = Some(observed_output);
         job.release(Duration::from_secs(4))?;
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
-            require(!job.check_deadline()?, "summary exceeded its wall deadline")?;
+            require(!job.check_deadline()?, "guest exceeded its wall deadline")?;
             job.observe()?;
             job.poll_control()?;
             if job.quiescent()? {
@@ -713,19 +744,201 @@ fn exercise(
         )));
     }
     paths.kernel_pending = false;
-    let checked = check_output(&mut job, released, live_identity);
+    let checked = check_output(
+        &mut job,
+        released,
+        live_identity,
+        artifact_name,
+        expected_bytes,
+        expected_stdout,
+    );
     println!(
         "{}",
         json!({"case":case,"authenticated_ready":true,"exec_released":released,"parked_witness":parked_witness,"output_check":format!("{checked:?}"),
-            "expected_summary_present":released,"launcher_reaped":true,
-            "owned_group_removed":true,"group":group_name,
-            "scope":"AC-004 positive/withheld subset; no first-instruction or failure-injection claim"})
+            "expected_artifact_present":released,"artifact":artifact_name,"launcher_reaped":true,
+            "owned_group_removed":true,"group":group_name})
     );
     checked
 }
 
-#[test]
-fn approved_summary_runs_after_ready_and_withheld_exec_has_no_summary() -> io::Result<()> {
+#[derive(Clone, Copy)]
+enum SetupFailure {
+    DigestMismatch,
+    InsecureScratchMode,
+    SymlinkInStagedInput,
+    HardlinkedInputFile,
+    LandlockAbiMismatch,
+}
+
+impl SetupFailure {
+    fn label(self) -> &'static str {
+        match self {
+            Self::DigestMismatch => "setup-failure-digest-mismatch",
+            Self::InsecureScratchMode => "setup-failure-insecure-scratch-mode",
+            Self::SymlinkInStagedInput => "setup-failure-symlink-in-staged-input",
+            Self::HardlinkedInputFile => "setup-failure-hardlinked-input-file",
+            Self::LandlockAbiMismatch => "setup-failure-landlock-abi-mismatch",
+        }
+    }
+
+    fn is_launcher_side(self) -> bool {
+        !matches!(self, Self::LandlockAbiMismatch)
+    }
+}
+
+fn exercise_setup_failure(
+    root: &JobsRoot,
+    inputs: &Inputs,
+    failure: SetupFailure,
+    paths: &mut OwnedPaths,
+) -> io::Result<()> {
+    let case = failure.label();
+    let work = inputs.work.join(case);
+    paths.mkdir(&work)?;
+    let scratch_path = work.join("root");
+    let input_path = work.join("input");
+    if matches!(failure, SetupFailure::InsecureScratchMode) {
+        DirBuilder::new().mode(0o700).create(&scratch_path)?;
+        fs::chmod(&scratch_path, Mode::from_raw_mode(0o755))?;
+        paths.record(&scratch_path)?;
+    } else {
+        paths.mkdir(&scratch_path)?;
+    }
+    paths.mkdir(&input_path)?;
+    let data_file = input_path.join("data.ndjson");
+    paths.file(&data_file, b"{\"value\":1}\n")?;
+    let mut created_symlink: Option<(PathBuf, PathIdentity)> = None;
+    if matches!(failure, SetupFailure::SymlinkInStagedInput) {
+        let link = input_path.join("escape.txt");
+        std::os::unix::fs::symlink("data.ndjson", &link)?;
+        let meta = link.symlink_metadata()?;
+        created_symlink = Some((link, (meta.dev(), meta.ino(), meta.mode())));
+    } else if matches!(failure, SetupFailure::HardlinkedInputFile) {
+        let link = input_path.join("hardlink.txt");
+        std::fs::hard_link(&data_file, &link)?;
+        paths.record(&link)?;
+    }
+    let executable = File::open(&inputs.fixture)?;
+    let actual_digest = image::sha256(&image::read_image(&executable)?);
+    require(
+        actual_digest == inputs.fixture_sha256,
+        "fixture bytes differ from reviewed task fixture identity",
+    )?;
+    let digest = match failure {
+        SetupFailure::DigestMismatch => "0".repeat(64),
+        _ => actual_digest,
+    };
+    let executable = executable.into();
+    let flags = OFlags::DIRECTORY | OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW;
+    let tree = fs::open(&input_path, flags, Mode::empty())?;
+    let scratch = fs::open(&scratch_path, flags, Mode::empty())?;
+    let instance = image::lower_hex(&nonce()?);
+    let id = image::lower_hex(&nonce()?);
+    let group_name = format!("hr-{instance}-{id}");
+    paths.file(
+        &work.join("owned-group.json"),
+        format!(
+            "{}\n",
+            json!({"instance":instance,"job_id":id,"group":group_name})
+        )
+        .as_bytes(),
+    )?;
+    File::open(&work)?.sync_all()?;
+    let abi = match failure {
+        SetupFailure::LandlockAbiMismatch => policy::landlock_abi()? + 1,
+        _ => policy::landlock_abi()?,
+    };
+    let mut job = construct_native(root, &instance, &id, paths)?;
+    let observed_refusal: io::Result<String> = (|| {
+        job.spawn(LaunchInputs {
+            binary: &inputs.launcher,
+            executable: &executable,
+            tree: &tree,
+            scratch: &scratch,
+            digest: &digest,
+            argv: &["sentinel".into()],
+            abi,
+        })?;
+        let deadline = Instant::now() + Duration::from_secs(3);
+        loop {
+            job.observe()?;
+            match job.poll_control() {
+                Ok(()) => {}
+                Err(error) => {
+                    require(!job.ready(), "setup failure still reached READY")?;
+                    require(
+                        job.release(Duration::from_secs(2)).is_err(),
+                        "release succeeded after setup failure",
+                    )?;
+                    require(
+                        job.guest_status().is_none(),
+                        "setup failure produced a guest exit status",
+                    )?;
+                    let _ = job.stop();
+                    return Ok(error.to_string());
+                }
+            }
+            if job.launcher_reaped() {
+                require(!job.ready(), "setup failure launcher exited after READY")?;
+                let _ = job.stop();
+                return Ok("launcher exited before READY".into());
+            }
+            require(!job.ready(), "setup failure unexpectedly reached READY")?;
+            tick(deadline)?;
+        }
+    })();
+    let _ = job.stop();
+    let cleaned = cleanup(&mut job)
+        .and_then(|_| root.list_job_names())
+        .and_then(|names| {
+            require(
+                !names.contains(&group_name),
+                "owned group remains after setup-failure cleanup",
+            )
+        });
+    paths.kernel_pending = cleaned.is_err();
+    if let Some((link, expected_id)) = created_symlink {
+        let meta = link.symlink_metadata()?;
+        require(
+            (meta.dev(), meta.ino(), meta.mode()) == expected_id
+                && meta.file_type().is_symlink()
+                && meta.uid() == rustix::process::geteuid().as_raw(),
+            "synthetic setup-failure symlink identity changed before unlink",
+        )?;
+        std::fs::remove_file(&link)?;
+    }
+    cleaned?;
+    let refusal_reason = observed_refusal?;
+    if failure.is_launcher_side() {
+        require(
+            refusal_reason.contains("trusted launcher refused setup or exec")
+                || refusal_reason.contains("launcher exited before READY"),
+            "launcher-side setup failure did not abort inside launcher with wire::FAULT before READY",
+        )?;
+    } else {
+        require(
+            refusal_reason.contains("unexpected launcher state or credentials"),
+            "supervisor-side Landlock ABI mismatch did not fail READY validation as expected",
+        )?;
+    }
+    require(
+        !job.ready()
+            && job.guest_status().is_none()
+            && job.take_quiescent_output()?.is_none()
+            && job.stdout.bytes.is_empty(),
+        "setup failure leaked READY, guest stdout, guest status or retained output",
+    )?;
+    println!(
+        "{}",
+        json!({"case":case,"launcher_side_fault":failure.is_launcher_side(),
+            "aborted_before_exec":true,"refusal":refusal_reason,
+            "ready":false,"stdout_empty":true,"sentinel_present":false,"launcher_reaped":true,
+            "owned_group_removed":true,"group":group_name})
+    );
+    Ok(())
+}
+
+fn load_inputs() -> io::Result<Inputs> {
     let parent = setting("HEARTHRUN_BARRIER_PARENT")?;
     bounded_parent(&parent)?;
     let launcher = setting("HEARTHRUN_LAUNCHER")?;
@@ -757,19 +970,48 @@ fn approved_summary_runs_after_ready_and_withheld_exec_has_no_summary() -> io::R
         "current operational doctor refused native execution",
     )?;
     let work = parent.join(format!("barrier-{}", image::lower_hex(&nonce()?)));
-    let mut paths = OwnedPaths::default();
-    let inputs = Inputs {
+    Ok(Inputs {
         launcher,
         fixture,
         fixture_sha256,
         work,
-        jobs: jobs.clone(),
-    };
-    let result = (|| {
+        jobs,
+    })
+}
+
+#[test]
+fn approved_summary_runs_after_ready_and_withheld_exec_has_no_summary() -> io::Result<()> {
+    let inputs = load_inputs()?;
+    let mut paths = OwnedPaths::default();
+    let result: io::Result<()> = (|| {
         paths.mkdir(&inputs.work)?;
-        let root = JobsRoot::open(&jobs, rustix::process::getuid().as_raw())?;
-        exercise(&root, &inputs, true, &mut paths)?;
-        exercise(&root, &inputs, false, &mut paths)
+        let root = JobsRoot::open(&inputs.jobs, rustix::process::getuid().as_raw())?;
+        let summary_spec = ModeSpec {
+            mode: "summary",
+            artifact_name: "summary.json",
+            expected_bytes: b"{\"count\":3,\"sum\":13}\n",
+            expected_stdout: b"",
+        };
+        let sentinel_spec = ModeSpec {
+            mode: "sentinel",
+            artifact_name: "sentinel.txt",
+            expected_bytes: b"exec-entered\n",
+            expected_stdout: b"sentinel-exec-entered\n",
+        };
+        exercise_mode(&root, &inputs, &summary_spec, true, &mut paths)?;
+        exercise_mode(&root, &inputs, &summary_spec, false, &mut paths)?;
+        exercise_mode(&root, &inputs, &sentinel_spec, false, &mut paths)?;
+        exercise_mode(&root, &inputs, &sentinel_spec, true, &mut paths)?;
+        for failure in [
+            SetupFailure::DigestMismatch,
+            SetupFailure::InsecureScratchMode,
+            SetupFailure::SymlinkInStagedInput,
+            SetupFailure::HardlinkedInputFile,
+            SetupFailure::LandlockAbiMismatch,
+        ] {
+            exercise_setup_failure(&root, &inputs, failure, &mut paths)?;
+        }
+        Ok(())
     })();
     let runtime_cleanup = paths.cleanup_exact();
     eprintln!(

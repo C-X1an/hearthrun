@@ -1,0 +1,26 @@
+test_all_failed_has_no_latency (test_tools.BenchmarkTests.test_all_failed_has_no_latency) ... ok
+test_duplicate_rejected (test_tools.BenchmarkTests.test_duplicate_rejected) ... ok
+test_empty_rejected (test_tools.BenchmarkTests.test_empty_rejected) ... ok
+test_failures_counted (test_tools.BenchmarkTests.test_failures_counted) ... ok
+test_missing_fields_rejected (test_tools.BenchmarkTests.test_missing_fields_rejected) ... ok
+test_mixed_environment_rejected (test_tools.BenchmarkTests.test_mixed_environment_rejected) ... ok
+test_nearest_rank (test_tools.BenchmarkTests.test_nearest_rank) ... ok
+test_nonfinite_rejected (test_tools.BenchmarkTests.test_nonfinite_rejected) ... ok
+test_unknown_status_rejected (test_tools.BenchmarkTests.test_unknown_status_rejected) ... ok
+test_bounded_log_drain (test_tools.CaptureTests.test_bounded_log_drain) ... ok
+test_failure_real_exit (test_tools.CaptureTests.test_failure_real_exit) ... ok
+test_invalid_timeout (test_tools.CaptureTests.test_invalid_timeout) ... ok
+test_missing_executable_blocked (test_tools.CaptureTests.test_missing_executable_blocked) ... ok
+test_no_shell_expansion (test_tools.CaptureTests.test_no_shell_expansion) ... ok
+test_success_real_exit (test_tools.CaptureTests.test_success_real_exit) ... ok
+test_timeout_failure (test_tools.CaptureTests.test_timeout_failure) ... ok
+test_locked_acceptance (test_tools.ContractTests.test_locked_acceptance) ... ok
+test_real_report_label (test_tools.ContractTests.test_real_report_label) ... ok
+test_real_report_requires_evidence (test_tools.ContractTests.test_real_report_requires_evidence) ... ok
+test_report_escapes_untrusted_html (test_tools.ContractTests.test_report_escapes_untrusted_html) ... ok
+test_tamper_detected (test_tools.ContractTests.test_tamper_detected) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 2.530s
+
+OK

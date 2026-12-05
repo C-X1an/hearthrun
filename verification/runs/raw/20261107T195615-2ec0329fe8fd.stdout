@@ -1,0 +1,12 @@
+python3 scripts/check_source.py
+{"status": "PASS", "python_files": 8, "scope": "syntax, manifest parse and workflow pin hygiene"}
+python3 scripts/check_acceptance.py
+{
+  "status": "PASS",
+  "scope": "contract integrity only",
+  "requirements": 21,
+  "criteria": 24,
+  "sha256": "ec0dca41ce51b574c82df44a8503356f9543e3f31fda02b9eb4dc95e6882c743"
+}
+python3 -c 'import sys; assert sys.version_info >= (3,11), "Python >=3.11 required"'
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/tooling -v

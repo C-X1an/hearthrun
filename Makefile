@@ -5,6 +5,8 @@ CARGO_ENV = CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
 NATIVE_BIN_DIR = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)/debug)
 NATIVE_FIXTURE = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)/hearthrun-native-task)
 POLICY_FIXTURE = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)/hearthrun-policy-probe)
+NETWORK_FIXTURE = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)/hearthrun-network-probe)
+QUIESCENCE_FIXTURE = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)/hearthrun-late-output)
 RESOURCE_FIXTURE = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)/hearthrun-resources)
 AGGREGATE_FIXTURE = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)/hearthrun-aggregate)
 AGGREGATE_ARCHIVE = $(dir $(AGGREGATE_FIXTURE))libhearthrun_aggregate.a
@@ -12,10 +14,10 @@ CANCELLATION_FIXTURE = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),ta
 RETENTION_FIXTURE = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)/hearthrun-retention)
 NATIVE_DOCTOR = $(abspath .work/hearthrun-probe)
 BENCH_BIN_DIR = $(abspath $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)/release)
-.PHONY: native-prerequisites integration-run demo-run policy-fixture resource-fixture aggregate-fixture cancellation-fixture retention-fixture security-smoke resource-run
+.PHONY: native-prerequisites integration-run demo-run policy-fixture network-fixture quiescence-fixture resource-fixture aggregate-fixture cancellation-fixture retention-fixture security-smoke resource-run
 .PHONY: help bootstrap build fmt lint typecheck unit tooling-test doctor integration acceptance security property fuzz mutation clean-verify dependency-audit sbom license-audit public-audit benchmark-smoke bench demo demo-offline verify teardown
 help:
-	@printf '%s\n' 'Portable: make tooling-test; make demo-offline' 'Rust: make build fmt lint typecheck unit' 'Native: make doctor; make integration with HEARTHRUN_JOBS and HEARTHRUN_DEV_ROOT set. See OPERATIONS.md.'
+	@printf '%s\n' 'Portable: make tooling-test; make demo-offline' 'Rust: make build fmt lint typecheck unit' 'Native: make doctor; make integration; make security; make mutation with required HEARTHRUN_* operator paths set. See OPERATIONS.md.'
 bootstrap:
 	$(PYTHON) scripts/check_source.py
 	$(PYTHON) scripts/check_acceptance.py
@@ -44,6 +46,12 @@ native-prerequisites:
 policy-fixture:
 	mkdir -p '$(dir $(POLICY_FIXTURE))'
 	$(NATIVE_CC) -std=c11 -static -O2 -Wall -Wextra -Werror fixtures/native/policy_probe.c -o '$(POLICY_FIXTURE)'
+network-fixture:
+	mkdir -p '$(dir $(NETWORK_FIXTURE))'
+	$(NATIVE_CC) -std=c11 -static -O2 -Wall -Wextra -Werror fixtures/native/network_probe.c -o '$(NETWORK_FIXTURE)'
+quiescence-fixture:
+	mkdir -p '$(dir $(QUIESCENCE_FIXTURE))'
+	$(NATIVE_CC) -std=c11 -static -O2 -Wall -Wextra -Werror fixtures/native/late_output.c -o '$(QUIESCENCE_FIXTURE)'
 resource-fixture:
 	mkdir -p '$(dir $(RESOURCE_FIXTURE))'
 	$(NATIVE_CC) -std=c11 -static -O2 -Wall -Wextra -Werror fixtures/native/resources.c -o '$(RESOURCE_FIXTURE)'
@@ -91,8 +99,10 @@ benchmark-smoke bench:
 	$(PYTHON) -B benchmarks/analyze.py --work "$${HEARTHRUN_BENCH_WORK:?set HEARTHRUN_BENCH_WORK}"
 acceptance:
 	$(PYTHON) -B scripts/acceptance.py
-security mutation:
-	$(PYTHON) scripts/not_implemented.py $@
+security:
+	$(PYTHON) -B scripts/security_gate.py
+mutation:
+	$(PYTHON) -B scripts/mutation_gate.py
 demo-offline:
 	mkdir -p .work
 	$(PYTHON) scripts/report.py fixtures/report-example.json .work/report.html --illustrative

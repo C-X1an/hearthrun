@@ -680,3 +680,67 @@ fn fresh_results_directory_sync_eio_withholds_publisher_and_preserves_empty_stat
 fn fresh_results_parent_sync_eio_withholds_publisher_and_preserves_empty_state() {
     observe_fresh_publisher_startup(Some("results parent"));
 }
+
+thread_local! {
+    static FAIL_RESULTS_DIR_CREATE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub(super) fn before_results_dir_create(_root: &OwnedFd) -> io::Result<()> {
+    if FAIL_RESULTS_DIR_CREATE.with(|flag| flag.replace(false)) {
+        Err(io::Error::from_raw_os_error(libc::EIO))
+    } else {
+        Ok(())
+    }
+}
+
+#[test]
+fn fresh_results_dir_create_eio_withholds_publisher_and_allows_retry() {
+    let root = PathBuf::from(
+        std::env::var_os("HEARTHRUN_ARTIFACT_TEST_ROOT")
+            .expect("set HEARTHRUN_ARTIFACT_TEST_ROOT to a dedicated capped tmpfs"),
+    );
+    assert!(root.is_absolute() && root.canonicalize().unwrap() == root);
+    let uid = rustix::process::geteuid().as_raw();
+    let mount = open_root(&root, uid).unwrap();
+    let space = fs::fstatvfs(&mount).unwrap();
+    assert_ne!(uid, 0);
+    assert_eq!(fs::fstatfs(&mount).unwrap().f_type as u64, TMPFS_MAGIC);
+    assert!((1..=128 * 1024 * 1024).contains(&(space.f_blocks * space.f_frsize)));
+
+    let state = root.join(format!("publisher-create-eio-{}", random_id().unwrap()));
+    private_dir(&state);
+    let store = Store::open(&state).unwrap();
+    let persisted = fresh_startup_store_bytes(&state, store.instance_id());
+    FAIL_RESULTS_DIR_CREATE.with(|flag| flag.set(true));
+    let outcome = Publisher::open(&state);
+    assert!(!FAIL_RESULTS_DIR_CREATE.with(|flag| flag.replace(false)));
+    let Err(Error::Publication(error)) = outcome else {
+        panic!("modeled results-dir-create EIO returned Publisher");
+    };
+    assert_eq!(error.kind, PublicationKind::IoUncertain);
+    assert_eq!(error.message, "cannot create results directory");
+    assert_eq!(
+        error.io_error().and_then(io::Error::raw_os_error),
+        Some(libc::EIO)
+    );
+    assert_eq!(
+        state.join(RESULTS).symlink_metadata().unwrap_err().kind(),
+        io::ErrorKind::NotFound
+    );
+    assert_eq!(
+        fresh_startup_store_bytes(&state, store.instance_id()),
+        persisted
+    );
+
+    let publisher = Publisher::open(&state).unwrap();
+    let committed = publisher
+        .commit(BASELINE, test_metadata(BASELINE), None, b"after-retry", b"")
+        .unwrap();
+    assert_eq!(
+        publisher
+            .read_stream(BASELINE, &committed.result_digest, Stream::Stdout)
+            .unwrap(),
+        b"after-retry"
+    );
+    println!("create_boundary fault=publisher_results_dir_create modeled_errno=EIO results_absent=true store_bytes=identical retry_commit=verified");
+}

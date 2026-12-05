@@ -1,0 +1,15 @@
+{
+  "schema_version":1,
+  "probe_scope":"preliminary kernel API availability, not containment",
+  "landlock_abi":-1,
+  "landlock_errno":38,
+  "pidfd_open":true,
+  "openat2":true,
+  "namespace_unshare":true,
+  "seccomp_install_allow_all_probe":true,
+  "delegated_cgroup_exercised":false,
+  "full_launch_policy_exercised":false,
+  "compatible":false,
+  "status":"BLOCKED",
+  "reason":"Full doctor, delegated cgroup and native launcher are not implemented; no guest was executed"
+}

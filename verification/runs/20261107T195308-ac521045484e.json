@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "run_id": "20261107T195308-ac521045484e",
+  "command": [
+    "make",
+    "tooling-test"
+  ],
+  "working_directory": ".",
+  "git_commit": null,
+  "git_dirty": false,
+  "source_sha256_before": "43a10d95977a7b71b9777460817d05ba4ffc45b9d86429cdb16f0f0f89dcdaba",
+  "start_utc": "2026-11-07T19:53:08.430591+00:00",
+  "category": "public-portable",
+  "requirements": [
+    "NFR-003"
+  ],
+  "environment": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "kernel": "6.18.57",
+    "python": "3.13.5"
+  },
+  "logs": {
+    "stdout": {
+      "path": "raw/20261107T195308-ac521045484e.stdout",
+      "sha256": "dd653192916032152fa6c040d39fa307887068737dbec0b8f821ae98a277e46e",
+      "full_stream_sha256": "dd653192916032152fa6c040d39fa307887068737dbec0b8f821ae98a277e46e",
+      "total_bytes": 507,
+      "retained_bytes": 507,
+      "truncated": false,
+      "eof_observed": true
+    },
+    "stderr": {
+      "path": "raw/20261107T195308-ac521045484e.stderr",
+      "sha256": "74f58994115f067034254f78ff3f3203f10a2c7545a71cc0fc7d0f8c6d8717b7",
+      "full_stream_sha256": "74f58994115f067034254f78ff3f3203f10a2c7545a71cc0fc7d0f8c6d8717b7",
+      "total_bytes": 1881,
+      "retained_bytes": 1881,
+      "truncated": false,
+      "eof_observed": true
+    }
+  },
+  "end_utc": "2026-11-07T19:53:14.534834+00:00",
+  "duration_seconds": 6.104209373999765,
+  "exit_code": 0,
+  "timed_out": false,
+  "status": "PASS",
+  "source_sha256_after": "43a10d95977a7b71b9777460817d05ba4ffc45b9d86429cdb16f0f0f89dcdaba",
+  "log_errors": []
+}

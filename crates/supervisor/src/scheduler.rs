@@ -93,6 +93,26 @@ impl Response {
     }
 }
 
+struct EventEntry {
+    sequence: u64,
+    event: String,
+    monotonic_ns: u64,
+    reason_code: Option<String>,
+}
+
+impl EventEntry {
+    fn to_json(&self, job_id: &str) -> Value {
+        json!({
+            "v": 1,
+            "job_id": job_id,
+            "sequence": self.sequence,
+            "event": self.event,
+            "monotonic_ns": self.monotonic_ns,
+            "reason_code": self.reason_code,
+        })
+    }
+}
+
 pub struct Scheduler {
     cfg: Config,
     store: Store,
@@ -105,7 +125,7 @@ pub struct Scheduler {
     environment: String,
     root: Option<JobsRoot>,
     records: BTreeMap<String, JobRecord>,
-    events: BTreeMap<String, VecDeque<Value>>,
+    events: BTreeMap<String, VecDeque<EventEntry>>,
     queue: VecDeque<(String, Instant)>,
     active: Vec<Active>,
     elapsed_origin: Instant,
@@ -259,14 +279,14 @@ impl Scheduler {
                     let history = self.events.get(&job_id);
                     let first = history
                         .and_then(|events| events.front())
-                        .and_then(|event| event["sequence"].as_u64())
+                        .map(|event| event.sequence)
                         .unwrap_or(record.sequence.saturating_add(1));
                     let events: Vec<_> = history
                         .into_iter()
                         .flatten()
-                        .filter(|event| event["sequence"].as_u64().unwrap_or(0) > after_seq)
+                        .filter(|event| event.sequence > after_seq)
                         .take(limit as usize)
-                        .cloned()
+                        .map(|event| event.to_json(&job_id))
                         .collect();
                     let next = events
                         .last()
@@ -358,20 +378,6 @@ impl Scheduler {
                 ))
             }
         };
-        let reserved = self.retention.make_room(
-            &self.publisher,
-            &self.records,
-            self.queue.len() + self.active.len() + 1,
-        );
-        if let Err(error) = reserved {
-            if error.kind() == io::ErrorKind::WouldBlock {
-                return Ok(Reply::error(
-                    ErrorCode::StorageFull,
-                    "retained result storage is reserved",
-                ));
-            }
-            return Err(error.into());
-        }
         let record = JobRecord::intent(
             self.store.instance_id().to_owned(),
             self.store.new_id()?,
@@ -382,6 +388,35 @@ impl Scheduler {
             self.policy_digest.clone(),
             utc(staging::now()?)?,
         )?;
+        // Verify durable identity/metadata capacity BEFORE evicting any retained
+        // result so a rejected STORAGE_FULL submit mutates no committed state.
+        match self.store.check_capacity(&record) {
+            Ok(()) => {}
+            Err(error) if error.kind == store::ErrorKind::StorageFull => {
+                return Ok(Reply::error(
+                    ErrorCode::StorageFull,
+                    "durable identity budget is full",
+                ));
+            }
+            Err(error) => return Err(error.into()),
+        }
+        let reserved = self.retention.make_room(
+            &self.publisher,
+            &self.records,
+            self.queue.len() + self.active.len() + 1,
+        );
+        // Prune evicted terminal event rings even if make_room returned WouldBlock
+        // after evicting an earlier unpinned result.
+        self.prune_evicted_events();
+        if let Err(error) = reserved {
+            if error.kind() == io::ErrorKind::WouldBlock {
+                return Ok(Reply::error(
+                    ErrorCode::StorageFull,
+                    "retained result storage is reserved",
+                ));
+            }
+            return Err(error.into());
+        }
         match self.store.write(&record) {
             Ok(()) => {}
             Err(error) if error.kind == store::ErrorKind::StorageFull => {
@@ -454,7 +489,8 @@ impl Scheduler {
             if profile.digest != record.profile_digest || digest != record.stage_manifest_digest {
                 return Err(fail("launch inputs no longer match durable admission"));
             }
-            std::fs::create_dir(&scratch_path)?;
+            std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700)
+                .create(&scratch_path)?;
             Ok((profile, tree, private_dir(&scratch_path)?))
         })();
         let (profile, tree, scratch) = match inputs {
@@ -985,16 +1021,28 @@ impl Scheduler {
         Ok(())
     }
 
+    fn prune_evicted_events(&mut self) {
+        // Release in-memory event rings for terminal jobs whose results were evicted.
+        // Non-terminal (queued/running/exporting) and currently retained jobs keep their rings.
+        self.events.retain(|id, _| {
+            self.records
+                .get(id)
+                .is_some_and(|record| !terminal(&record.state))
+                || self.retention.is_retained(id)
+        });
+    }
+
     fn emit(&mut self, record: &JobRecord) {
         let events = self.events.entry(record.job_id.clone()).or_default();
         if events.len() == EVENT_LIMIT {
             events.pop_front();
         }
-        events.push_back(
-            json!({"v":1,"job_id":record.job_id,"sequence":record.sequence,
-            "event":record.state,"monotonic_ns":self.elapsed_origin.elapsed().as_nanos() as u64,
-            "reason_code":record.cancel_reason}),
-        );
+        events.push_back(EventEntry {
+            sequence: record.sequence,
+            event: record.state.clone(),
+            monotonic_ns: self.elapsed_origin.elapsed().as_nanos() as u64,
+            reason_code: record.cancel_reason.clone(),
+        });
     }
 
     fn exporting(&mut self, id: &str, exit: Option<ObservedExit>) -> Result<()> {

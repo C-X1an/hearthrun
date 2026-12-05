@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "run_id": "20261107T194951-423864777457",
+  "command": [
+    "python3",
+    "scripts/not_implemented.py",
+    "acceptance"
+  ],
+  "working_directory": ".",
+  "git_commit": null,
+  "git_dirty": false,
+  "source_sha256_before": "4b50665495b43bdfb1f54f3b296a3fb73435b7bae99713ce30d62d1d98f1516e",
+  "start_utc": "2026-11-07T19:49:51.588697+00:00",
+  "category": "native-acceptance",
+  "requirements": [
+    "SEC-002"
+  ],
+  "environment": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "kernel": "6.18.57",
+    "python": "3.13.5"
+  },
+  "logs": {
+    "stdout": {
+      "path": "raw/20261107T194951-423864777457.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_stream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "total_bytes": 0,
+      "retained_bytes": 0,
+      "truncated": false,
+      "eof_observed": true
+    },
+    "stderr": {
+      "path": "raw/20261107T194951-423864777457.stderr",
+      "sha256": "3a6d846ad7add44aa831eac44aaf9048e72a89ecd0da53e39455ab1c45aa29e2",
+      "full_stream_sha256": "3a6d846ad7add44aa831eac44aaf9048e72a89ecd0da53e39455ab1c45aa29e2",
+      "total_bytes": 59,
+      "retained_bytes": 59,
+      "truncated": false,
+      "eof_observed": true
+    }
+  },
+  "end_utc": "2026-11-07T19:49:52.214251+00:00",
+  "duration_seconds": 0.6256298650000645,
+  "exit_code": 78,
+  "timed_out": false,
+  "status": "BLOCKED",
+  "source_sha256_after": "4b50665495b43bdfb1f54f3b296a3fb73435b7bae99713ce30d62d1d98f1516e",
+  "log_errors": []
+}

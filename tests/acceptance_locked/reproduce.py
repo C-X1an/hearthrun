@@ -130,8 +130,18 @@ def main():
         ('clean-fetch', [str(cargo), 'fetch', '--locked']),
         ('clean-sources', [str(make), 'build', 'fmt', 'lint', 'typecheck', 'unit', 'tooling-test', 'property', 'fuzz']),
         ('clean-native-prerequisites', [str(make), '.work/hearthrun-probe', 'native-prerequisites', 'policy-fixture',
-                                        'resource-fixture', f'CC={args.host_cc}', f'NATIVE_CC={args.native_cc}']),
-        ('clean-e2e', [str(make), 'integration-run', 'security-smoke', 'resource-run', 'demo-run']),
+                                        'network-fixture', 'resource-fixture', f'CC={args.host_cc}', f'NATIVE_CC={args.native_cc}']),
+        ('clean-e2e', [str(make), 'integration-run', 'resource-run', 'demo-run']),
+        ('clean-security', [
+            sys.executable, '-B', 'scripts/security_gate.py',
+            '--bin-dir', str(work / 'target' / 'debug'),
+            '--doctor', str(clone / '.work' / 'hearthrun-probe'),
+            '--fixture', str(work / 'target' / 'hearthrun-native-task'),
+            '--policy-fixture', str(work / 'target' / 'hearthrun-policy-probe'),
+            '--network-fixture', str(work / 'target' / 'hearthrun-network-probe'),
+            '--cgroup-root', str(jobs),
+            '--work', str(work / 'native' / 'sec'),
+        ]),
     ]
     outcomes = [staged['run_id']]
     try:

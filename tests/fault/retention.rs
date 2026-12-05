@@ -356,9 +356,13 @@ fn fresh_and_existing_marker_directory_open_sync_errors_refuse() {
             exact_eio(error, &guard);
             let trace = guard.trace();
             let expected = if site == "marker directory open fsync" {
-                vec![site]
+                vec!["evicted directory create", site]
             } else {
-                vec!["marker directory open fsync", site]
+                vec![
+                    "evicted directory create",
+                    "marker directory open fsync",
+                    site,
+                ]
             };
             assert_eq!(trace, expected);
             assert!(state.join("evicted").is_dir());
@@ -756,4 +760,36 @@ fn marker_create_eio_preserves_results_accounting_and_allows_real_retry() {
             "physical_power_loss": "not_tested"
         })
     );
+}
+
+#[test]
+fn evicted_dir_create_eio_refuses_open_and_allows_retry() {
+    let state = case("evicted-create");
+    let store = Store::open(&state).unwrap();
+    let before_state = snapshot(&state);
+    assert!(!state.join("evicted").exists());
+
+    let guard = Guard::arm(Some("evicted directory create"));
+    let error = Retention::open(&state)
+        .err()
+        .expect("modeled evicted-dir-create EIO returned Retention");
+    exact_eio(error, &guard);
+    assert_eq!(guard.trace(), vec!["evicted directory create"]);
+    assert!(!state.join("evicted").exists());
+    assert_eq!(snapshot(&state), before_state);
+    drop(guard);
+
+    let guard = Guard::arm(None);
+    let _retention = Retention::open(&state).unwrap();
+    assert_eq!(
+        guard.trace(),
+        vec![
+            "evicted directory create",
+            "marker directory open fsync",
+            "state root open fsync"
+        ]
+    );
+    assert!(state.join("evicted").is_dir());
+    assert!(store.records().unwrap().is_empty());
+    println!("create_boundary fault=retention_evicted_dir_create modeled_errno=EIO evicted_absent=true retry_open=verified");
 }

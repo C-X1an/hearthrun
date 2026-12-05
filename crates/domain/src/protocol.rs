@@ -358,12 +358,18 @@ pub fn parse_request(bytes: &[u8]) -> Result<Request> {
                 return Err(error(Code::BadJson, "invalid operator profile identifier"));
             }
             let stage_id = id(&mut map, "stage_id")?;
-            let wall_ms = unsigned(&mut map, "wall_ms")?;
+            let wall_ms = if map.contains_key("wall_ms") {
+                unsigned(&mut map, "wall_ms")?
+            } else {
+                10_000
+            };
             if !(100..=60_000).contains(&wall_ms) {
                 return Err(error(Code::InvalidLimit, "wall_ms must be 100..60000"));
             }
-            let Value::Array(values) = take(&mut map, "argv")? else {
-                return Err(error(Code::BadJson, "argv array required"));
+            let values = match map.remove("argv") {
+                None => Vec::new(),
+                Some(Value::Array(values)) => values,
+                Some(_) => return Err(error(Code::BadJson, "argv array required")),
             };
             if values.len() > 32 {
                 return Err(error(Code::InvalidLimit, "at most 32 arguments"));

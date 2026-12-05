@@ -50,7 +50,9 @@ pub fn private_dir(path: &Path) -> io::Result<OwnedFd> {
 }
 
 pub fn create_private_dir(path: &Path) -> io::Result<()> {
-    match std::fs::create_dir(path) {
+    match std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700)
+        .create(path)
+    {
         Ok(()) => {
             File::from(private_dir(path)?).sync_all()?;
             if let Some(parent) = path.parent() {
@@ -257,7 +259,8 @@ impl Stages {
                     "staging budget is unavailable",
                 ));
             }
-            std::fs::create_dir(&temp)?;
+            std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700)
+                .create(&temp)?;
             catalog.uploads += 1;
             catalog.bytes += bytes;
         }
@@ -286,14 +289,19 @@ impl Stages {
         published: &mut bool,
     ) -> io::Result<()> {
         let tree = temp.join("tree");
-        std::fs::create_dir(&tree)?;
+        std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700)
+            .create(&tree)?;
         let mut directories = BTreeSet::new();
         directories.insert(tree.clone());
         let mut manifest = Vec::with_capacity(files.len());
         for file in files {
             let target = tree.join(&file.path);
             let parent = target.parent().expect("logical path has stage parent");
-            std::fs::create_dir_all(parent)?;
+            std::os::unix::fs::DirBuilderExt::mode(
+                std::fs::DirBuilder::new().recursive(true),
+                0o700,
+            )
+            .create(parent)?;
             for path in parent.ancestors().take_while(|path| *path != tree) {
                 directories.insert(path.to_path_buf());
             }

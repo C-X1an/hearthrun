@@ -4090,3 +4090,179 @@ fn fresh_lock_persistence_success_control_initializes_and_reopens() {
     );
     println!("fresh_lock_persistence success_control fresh_store_returned=true created_lock_seams=2 created_file_and_root_sync=real reopen_store_returned=true reopen_created_lock_seams=0 reopen_existing_lock_file_resync=not_performed final_startup_resync_calls=2 final_startup_resync=real_ordered_records_root lock_identity=same catalog_instance=exact_preserved_empty_documents records=empty retry_lookup=absent scratch=absent results=absent admission_attempts=0 result_receipts=0 guest_executions_credited=0");
 }
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum CreateBoundaryFault {
+    Lock,
+    RecordsDir,
+    Temporary,
+}
+
+thread_local! {
+    static CREATE_BOUNDARY_FAULT: Cell<Option<CreateBoundaryFault>> = const { Cell::new(None) };
+}
+
+fn consume_create_boundary(point: CreateBoundaryFault) -> io::Result<()> {
+    let hit = CREATE_BOUNDARY_FAULT.with(|slot| {
+        if slot.get() == Some(point) {
+            slot.set(None);
+            true
+        } else {
+            false
+        }
+    });
+    if hit {
+        Err(io::Error::from_raw_os_error(libc::EIO))
+    } else {
+        Ok(())
+    }
+}
+
+pub(super) fn before_lock_create() -> io::Result<()> {
+    consume_create_boundary(CreateBoundaryFault::Lock)
+}
+
+pub(super) fn before_records_dir_create() -> io::Result<()> {
+    consume_create_boundary(CreateBoundaryFault::RecordsDir)
+}
+
+pub(super) fn before_temporary_create(_final_name: &str) -> io::Result<()> {
+    consume_create_boundary(CreateBoundaryFault::Temporary)
+}
+
+struct CreateBoundaryGuard;
+
+impl CreateBoundaryGuard {
+    fn arm(point: CreateBoundaryFault) -> Self {
+        assert!(CREATE_BOUNDARY_FAULT
+            .with(|slot| slot.replace(Some(point)))
+            .is_none());
+        Self
+    }
+
+    fn pending(&self) -> bool {
+        CREATE_BOUNDARY_FAULT.with(|slot| slot.get().is_some())
+    }
+}
+
+impl Drop for CreateBoundaryGuard {
+    fn drop(&mut self) {
+        CREATE_BOUNDARY_FAULT.with(|slot| slot.set(None));
+    }
+}
+
+#[test]
+fn store_temporary_create_eio_preserves_state_and_allows_reopen() {
+    let state = fresh_lock_persistence_new_state("temp-create");
+    let mut store = Store::open(&state).unwrap();
+    let publisher = Publisher::open(&state).unwrap();
+    let prior = checkpoint(&mut store, &publisher, 'a', '1', b"prior verified bytes");
+    store.write(&prior).unwrap();
+    let candidate = checkpoint(&mut store, &publisher, 'b', '2', b"candidate bundle bytes");
+    let records = state.join(RECORDS_NAME);
+    let named = records.join(format!("{}.json", candidate.job_id));
+    let before_named = std::fs::read(&named).unwrap();
+    let before_catalog = std::fs::read(records.join(CATALOG_NAME)).unwrap();
+
+    let guard = CreateBoundaryGuard::arm(CreateBoundaryFault::Temporary);
+    let error = store
+        .write(&candidate)
+        .expect_err("modeled temporary-create EIO acknowledged write");
+    assert!(!guard.pending(), "temporary-create fault seam not reached");
+    drop(guard);
+    assert_eq!(error.kind, ErrorKind::IoUncertain);
+    assert_eq!(
+        error.message,
+        "cannot exclusively create metadata temporary"
+    );
+    assert_eq!(
+        error.io_error().and_then(io::Error::raw_os_error),
+        Some(libc::EIO)
+    );
+    assert!(store.is_frozen());
+    assert_eq!(std::fs::read(&named).unwrap(), before_named);
+    assert_eq!(
+        std::fs::read(records.join(CATALOG_NAME)).unwrap(),
+        before_catalog
+    );
+    assert!(!std::fs::read_dir(&records).unwrap().any(|entry| entry
+        .unwrap()
+        .file_name()
+        .to_string_lossy()
+        .starts_with(".tmp-")));
+    assert_eq!(
+        store.write(&candidate).unwrap_err().message,
+        "journal is frozen after an earlier persistence failure"
+    );
+    assert_eq!(
+        publisher
+            .read_stream(
+                &prior.job_id,
+                prior.result_digest.as_deref().unwrap(),
+                Stream::Stdout
+            )
+            .unwrap(),
+        b"prior verified bytes"
+    );
+    drop(publisher);
+    drop(store);
+
+    let mut reopened = Store::open(&state).unwrap();
+    assert!(!reopened.is_frozen());
+    reopened.write(&candidate).unwrap();
+    let loaded = reopened.records().unwrap();
+    assert_eq!(loaded, vec![prior, candidate]);
+    println!("create_boundary fault=store_temporary_create modeled_errno=EIO temp_absent=true frozen=true reopen_and_write=verified");
+}
+
+#[test]
+fn store_records_dir_create_eio_refuses_open_and_allows_retry() {
+    let state = fresh_lock_persistence_new_state("records-dir-create");
+    let guard = CreateBoundaryGuard::arm(CreateBoundaryFault::RecordsDir);
+    let error = Store::open(&state)
+        .err()
+        .expect("modeled records-dir-create EIO returned Store");
+    assert!(
+        !guard.pending(),
+        "records-dir-create fault seam not reached"
+    );
+    drop(guard);
+    assert_eq!(error.kind, ErrorKind::IoUncertain);
+    assert_eq!(error.message, "cannot create records directory");
+    assert_eq!(
+        error.io_error().and_then(io::Error::raw_os_error),
+        Some(libc::EIO)
+    );
+    assert_eq!(fresh_catalog_front_names(&state), [LOCK_NAME]);
+    assert!(!state.join(RECORDS_NAME).exists());
+    assert!(!state.join(INSTANCE_NAME).exists());
+
+    let store = Store::open(&state).unwrap();
+    assert!(store.records().unwrap().is_empty());
+    assert!(state.join(RECORDS_NAME).is_dir());
+    assert!(state.join(INSTANCE_NAME).is_file());
+    println!("create_boundary fault=store_records_dir_create modeled_errno=EIO records_absent=true retry_open=verified");
+}
+
+#[test]
+fn store_lock_create_eio_refuses_open_and_allows_retry() {
+    let state = fresh_lock_persistence_new_state("lock-create");
+    let guard = CreateBoundaryGuard::arm(CreateBoundaryFault::Lock);
+    let error = Store::open(&state)
+        .err()
+        .expect("modeled lock-create EIO returned Store");
+    assert!(!guard.pending(), "lock-create fault seam not reached");
+    drop(guard);
+    assert_eq!(error.kind, ErrorKind::IoUncertain);
+    assert_eq!(error.message, "cannot create state lock");
+    assert_eq!(
+        error.io_error().and_then(io::Error::raw_os_error),
+        Some(libc::EIO)
+    );
+    assert!(fresh_catalog_front_names(&state).is_empty());
+
+    let store = Store::open(&state).unwrap();
+    assert!(store.records().unwrap().is_empty());
+    assert!(state.join(LOCK_NAME).is_file());
+    println!("create_boundary fault=store_lock_create modeled_errno=EIO lock_absent=true retry_open=verified");
+}

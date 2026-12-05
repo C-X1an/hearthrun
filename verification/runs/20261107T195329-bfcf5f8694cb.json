@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "run_id": "20261107T195329-bfcf5f8694cb",
+  "command": [
+    "cc",
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "tools/doctor.c",
+    "-o",
+    ".work/hearthrun-probe"
+  ],
+  "working_directory": ".",
+  "git_commit": null,
+  "git_dirty": false,
+  "source_sha256_before": "43a10d95977a7b71b9777460817d05ba4ffc45b9d86429cdb16f0f0f89dcdaba",
+  "start_utc": "2026-11-07T19:53:29.895136+00:00",
+  "category": "c-probe-build",
+  "requirements": [
+    "SEC-001"
+  ],
+  "environment": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "kernel": "6.18.57",
+    "python": "3.13.5"
+  },
+  "logs": {
+    "stdout": {
+      "path": "raw/20261107T195329-bfcf5f8694cb.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_stream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "total_bytes": 0,
+      "retained_bytes": 0,
+      "truncated": false,
+      "eof_observed": true
+    },
+    "stderr": {
+      "path": "raw/20261107T195329-bfcf5f8694cb.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "full_stream_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "total_bytes": 0,
+      "retained_bytes": 0,
+      "truncated": false,
+      "eof_observed": true
+    }
+  },
+  "end_utc": "2026-11-07T19:53:29.949502+00:00",
+  "duration_seconds": 0.0543725339998673,
+  "exit_code": 0,
+  "timed_out": false,
+  "status": "PASS",
+  "source_sha256_after": "43a10d95977a7b71b9777460817d05ba4ffc45b9d86429cdb16f0f0f89dcdaba",
+  "log_errors": []
+}

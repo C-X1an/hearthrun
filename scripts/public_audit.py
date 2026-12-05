@@ -19,13 +19,19 @@ FORBIDDEN = {
 REQUIRED = {
     'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'LICENSE', 'README.md', 'Makefile',
     'spec/acceptance.json', 'spec/acceptance.sha256', 'fixtures/native/task.c',
-    'fixtures/native/policy_probe.c', 'fixtures/native/resources.c', 'fixtures/native/late_output.c',
+    'fixtures/native/policy_probe.c', 'fixtures/native/network_probe.c',
+    'fixtures/native/resources.c', 'fixtures/native/late_output.c',
+    'fixtures/native/cancellation.c', 'fixtures/native/retention.c',
     'fixtures/native/aggregate_core.rs', 'fixtures/native/aggregate_entry.c',
     'tests/acceptance_locked/reproduce.py', 'tests/acceptance_locked/quiescence.rs',
     'tests/acceptance_locked/doctor.rs', 'tests/integration/unsupported.py',
     'tests/integration/publication_pressure.py', 'tests/integration/idempotency.py',
     'tests/acceptance_locked/idempotency.rs', 'tests/acceptance_locked/native_check.rs',
+    'tests/security/policy.py', 'tests/security/network.py',
+    'tests/security/network_observation.py', 'tests/security/profiles.py',
     'tests/e2e/native.py', 'tests/e2e/demo.py', 'tools/doctor.c', 'scripts/capture.py',
+    'scripts/acceptance.py', 'scripts/security_gate.py', 'scripts/mutation_gate.py',
+    'verification/mutation/protocol.md', 'verification/independent-review.md',
 }
 SENSITIVE = [
     re.compile(rb'gh[pousr]_[A-Za-z0-9]{30,}'),
@@ -93,6 +99,14 @@ def audit(root):
         raise AuditError('run audit from the root of the public-only Git checkout')
     if git(root, 'ls-files', '--others', '--exclude-standard', '-z'):
         raise AuditError('public checkout contains unreviewed untracked files')
+    ignored_raw = git(root, 'ls-files', '--others', '--ignored', '--exclude-standard', '-z')
+    for entry in ignored_raw.split(b'\0'):
+        if not entry:
+            continue
+        rel = PurePosixPath(entry.decode('utf-8', errors='strict'))
+        if (any(part.casefold() in {'__pycache__', 'local-private', 'private'} or part.casefold().startswith('.env') for part in rel.parts)
+                or rel.suffix.lower() in {'.pyc', '.pyo', '.pem', '.token', '.key', '.vhdx'}):
+            raise AuditError('public checkout working tree contains forbidden ignored artifact or bytecode')
     checked = set()
 
     def inspect_blob(name, oid):

@@ -163,6 +163,8 @@ pub struct Retention {
 impl Retention {
     pub fn open(state: &Path) -> io::Result<Self> {
         let state = private_dir(state)?;
+        #[cfg(all(test, feature = "native-verification"))]
+        faults::before("evicted directory create")?;
         match fs::mkdirat(&state, "evicted", Mode::RWXU) {
             Ok(()) | Err(rustix::io::Errno::EXIST) => {}
             Err(error) => return Err(error.into()),
@@ -270,6 +272,10 @@ impl Retention {
             .get(id)
             .ok_or_else(|| bad("retained result is absent from accounting"))?;
         Ok(Arc::clone(&footprint.readers))
+    }
+
+    pub fn is_retained(&self, id: &str) -> bool {
+        self.kept.contains_key(id)
     }
 
     pub fn discard_uncommitted(&self, publisher: &Publisher, job: &JobRecord) -> io::Result<()> {

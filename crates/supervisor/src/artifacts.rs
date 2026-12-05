@@ -206,6 +206,11 @@ impl Publisher {
     pub fn open(root: &Path) -> Result<Self> {
         let uid = rustix::process::geteuid().as_raw();
         let root = open_root(root, uid)?;
+        #[cfg(all(test, feature = "native-verification"))]
+        operation(
+            injected_faults::before_results_dir_create(&root),
+            "cannot create results directory",
+        )?;
         match fs::mkdirat(&root, RESULTS, Mode::RWXU) {
             Ok(()) => {}
             Err(rustix::io::Errno::EXIST) => {}

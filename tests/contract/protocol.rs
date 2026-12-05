@@ -197,3 +197,30 @@ fn event_defaults_and_page_bounds_are_explicit() {
         Err(Code::InvalidLimit)
     );
 }
+
+#[test]
+fn submit_omitted_optional_fields_default_and_normalize_identically() {
+    let explicit = parse(&submit()).unwrap();
+    let omitted = parse(&json!({
+        "v": 1,
+        "op": "submit",
+        "request_id": "11".repeat(16),
+        "profile_id": "summarize-v1",
+        "stage_id": "22".repeat(16)
+    }))
+    .unwrap();
+    let (Request::Submit(explicit), Request::Submit(omitted)) = (explicit, omitted) else {
+        panic!("submission expected");
+    };
+    assert_eq!(omitted.argv, Vec::<String>::new());
+    assert_eq!(omitted.wall_ms, 10_000);
+    assert_eq!(explicit, omitted);
+    assert_eq!(explicit.canonical_bytes(), omitted.canonical_bytes());
+
+    let mut bad_argv = submit();
+    bad_argv["argv"] = json!(null);
+    assert_eq!(parse(&bad_argv), Err(Code::BadJson));
+    let mut bad_wall = submit();
+    bad_wall["wall_ms"] = json!(null);
+    assert_eq!(parse(&bad_wall), Err(Code::InvalidLimit));
+}
